@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../MacBoot.Core/MacBoot.Core.csproj" />
+    <ProjectReference Include="../MacBoot.Filesystems/MacBoot.Filesystems.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Lets tests sign their own packages. The app itself can only ever trust Apple's certificate. -->
+    <InternalsVisibleTo Include="MacBoot.TestKit" />
+    <InternalsVisibleTo Include="MacBoot.Packages.Tests" />
+  </ItemGroup>
+</Project>

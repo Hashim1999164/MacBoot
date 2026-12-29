@@ -2,10 +2,12 @@
   <Folder Name="/src/">
     <Project Path="src/MacBoot.Core/MacBoot.Core.csproj" />
     <Project Path="src/MacBoot.Filesystems/MacBoot.Filesystems.csproj" />
+    <Project Path="src/MacBoot.Packages/MacBoot.Packages.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MacBoot.Core.Tests/MacBoot.Core.Tests.csproj" />
     <Project Path="tests/MacBoot.Filesystems.Tests/MacBoot.Filesystems.Tests.csproj" />
+    <Project Path="tests/MacBoot.Packages.Tests/MacBoot.Packages.Tests.csproj" />
     <Project Path="tests/MacBoot.TestKit/MacBoot.TestKit.csproj" />
   </Folder>
 </Solution>
