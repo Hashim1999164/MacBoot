@@ -1,0 +1,2028 @@
+# HFS+ name ordering, measured by creating files on an HFS+ volume with macOS 27.2.1 and reading the raw catalog back.
+# order: UTF-16 code units (hex) in the exact order macOS stored them.  same: two characters macOS treats as the same name.
+# ignored: characters macOS skips when comparing.  decomposed: character, then what macOS stored for it.
+order 0078 0001 007a
+order 0078 0040 007a
+order 0078 005b 007a
+order 0078 0060 007a
+order 0078 0041 007a
+order 0078 0041 0302 0303 007a
+order 0078 0041 0306 0303 007a
+order 0078 0041 030a 007a
+order 0078 0041 0323 0302 007a
+order 0078 0041 0323 0306 007a
+order 0078 0042 007a
+order 0078 0043 007a
+order 0078 0044 007a
+order 0078 0045 007a
+order 0078 0045 0302 0309 007a
+order 0078 0045 0308 007a
+order 0078 0045 0327 007a
+order 0078 0046 007a
+order 0078 0047 007a
+order 0078 0047 0327 007a
+order 0078 0048 007a
+order 0078 0048 0327 007a
+order 0078 0049 007a
+order 0078 0049 0303 007a
+order 0078 0049 030c 007a
+order 0078 004a 007a
+order 0078 004a 0302 007a
+order 0078 004b 007a
+order 0078 004b 0331 007a
+order 0078 004c 007a
+order 0078 004c 0323 0304 007a
+order 0078 004c 032d 007a
+order 0078 004d 007a
+order 0078 004e 007a
+order 0078 004e 0300 007a
+order 0078 004e 032d 007a
+order 0078 004f 007a
+order 0078 004f 0302 0301 007a
+order 0078 004f 0304 007a
+order 0078 004f 0308 0304 007a
+order 0078 004f 031b 0300 007a
+order 0078 004f 0328 007a
+order 0078 0050 007a
+order 0078 0051 007a
+order 0078 0052 007a
+order 0078 0052 0301 007a
+order 0078 0052 0327 007a
+order 0078 0053 007a
+order 0078 0053 030c 007a
+order 0078 0054 007a
+order 0078 0054 0307 007a
+order 0078 0054 0331 007a
+order 0078 0055 007a
+order 0078 0055 0304 007a
+order 0078 0055 0308 0300 007a
+order 0078 0055 0308 030c 007a
+order 0078 0055 031b 007a
+order 0078 0055 0324 007a
+order 0078 0056 007a
+order 0078 0057 007a
+order 0078 0057 0323 007a
+order 0078 0058 007a
+order 0078 0059 007a
+order 0078 0059 0302 007a
+order 0078 0059 0323 007a
+order 0078 005a 007a
+order 0078 005a 0323 007a
+order 0078 007b 007a
+order 0078 00a6 007a
+order 0078 00d7 007a
+order 0078 00df 007a
+order 0078 00c6 007a
+order 0078 00c6 0301 007a
+order 0078 00d0 007a
+order 0078 00f7 007a
+order 0078 00d8 007a
+order 0078 00de 007a
+order 0078 0110 007a
+order 0078 0126 007a
+order 0078 0131 007a
+order 0078 0132 007a
+order 0078 013f 007a
+order 0078 0141 007a
+order 0078 0149 007a
+order 0078 014a 007a
+order 0078 0152 007a
+order 0078 0166 007a
+order 0078 0180 007a
+order 0078 0182 007a
+order 0078 0184 007a
+order 0078 0187 007a
+order 0078 018b 007a
+order 0078 018d 007a
+order 0078 0191 007a
+order 0078 0195 007a
+order 0078 0198 007a
+order 0078 019a 007a
+order 0078 019b 007a
+order 0078 019e 007a
+order 0078 01a2 007a
+order 0078 01a4 007a
+order 0078 01a6 007a
+order 0078 01a7 007a
+order 0078 01aa 007a
+order 0078 01ab 007a
+order 0078 01ac 007a
+order 0078 01b3 007a
+order 0078 01b5 007a
+order 0078 01b8 007a
+order 0078 01ba 007a
+order 0078 01bb 007a
+order 0078 01bc 007a
+order 0078 01be 007a
+order 0078 01c3 007a
+order 0078 01c4 007a
+order 0078 01c7 007a
+order 0078 01ca 007a
+order 0078 018e 007a
+order 0078 01e4 007a
+order 0078 01f1 007a
+order 0078 0224 007a
+order 0078 0252 007a
+order 0078 0181 007a
+order 0078 0186 007a
+order 0078 0255 007a
+order 0078 0189 007a
+order 0078 018a 007a
+order 0078 0258 007a
+order 0078 018f 007a
+order 0078 025a 007a
+order 0078 0190 007a
+order 0078 025c 007a
+order 0078 025f 007a
+order 0078 0193 007a
+order 0078 0261 007a
+order 0078 0262 007a
+order 0078 0194 007a
+order 0078 0264 007a
+order 0078 0267 007a
+order 0078 0197 007a
+order 0078 0196 007a
+order 0078 026a 007a
+order 0078 026e 007a
+order 0078 019c 007a
+order 0078 0270 007a
+order 0078 0271 007a
+order 0078 019d 007a
+order 0078 0273 007a
+order 0078 0274 007a
+order 0078 019f 007a
+order 0078 0276 007a
+order 0078 0282 007a
+order 0078 01a9 007a
+order 0078 0284 007a
+order 0078 0287 007a
+order 0078 01ae 007a
+order 0078 0289 007a
+order 0078 01b1 007a
+order 0078 01b2 007a
+order 0078 028c 007a
+order 0078 0291 007a
+order 0078 01b7 007a
+order 0078 01b7 030c 007a
+order 0078 0293 007a
+order 0078 02f3 007a
+order 0078 0357 007a
+order 0078 03a2 007a
+order 0078 0391 007a
+order 0078 0391 0301 007a
+order 0078 03b1 0313 0301 007a
+order 0078 03b1 0314 0300 0345 007a
+order 0078 03b1 0342 0345 007a
+order 0078 0392 007a
+order 0078 0393 007a
+order 0078 0394 007a
+order 0078 0395 007a
+order 0078 0395 0301 007a
+order 0078 0396 007a
+order 0078 0397 007a
+order 0078 03b7 0313 0300 007a
+order 0078 03b7 0313 0342 0345 007a
+order 0078 03b7 0314 007a
+order 0078 03b7 0314 0345 007a
+order 0078 0398 007a
+order 0078 0399 007a
+order 0078 0399 0301 007a
+order 0078 03b9 0313 007a
+order 0078 03b9 0314 0342 007a
+order 0078 039a 007a
+order 0078 039b 007a
+order 0078 039c 007a
+order 0078 039d 007a
+order 0078 039e 007a
+order 0078 039f 007a
+order 0078 03bf 0314 0300 007a
+order 0078 03a0 007a
+order 0078 03a1 007a
+order 0078 03c2 007a
+order 0078 03a3 007a
+order 0078 03a4 007a
+order 0078 03a5 007a
+order 0078 03a5 0308 007a
+order 0078 03c5 0313 0342 007a
+order 0078 03a6 007a
+order 0078 03a7 007a
+order 0078 03a8 007a
+order 0078 03a9 007a
+order 0078 03c9 0313 007a
+order 0078 03c9 0313 0345 007a
+order 0078 03c9 0314 0342 0345 007a
+order 0078 03c9 0345 007a
+order 0078 03e1 007a
+order 0078 03e2 007a
+order 0078 03e4 007a
+order 0078 03e6 007a
+order 0078 03e8 007a
+order 0078 03ea 007a
+order 0078 03ec 007a
+order 0078 03ee 007a
+order 0078 03f0 007a
+order 0078 0410 007a
+order 0078 0410 0308 007a
+order 0078 0411 007a
+order 0078 0412 007a
+order 0078 0413 007a
+order 0078 0414 007a
+order 0078 0415 007a
+order 0078 0415 0300 007a
+order 0078 0416 007a
+order 0078 0417 007a
+order 0078 0417 0308 007a
+order 0078 0418 007a
+order 0078 041a 007a
+order 0078 041a 0301 007a
+order 0078 041b 007a
+order 0078 041c 007a
+order 0078 041d 007a
+order 0078 041e 007a
+order 0078 041f 007a
+order 0078 0420 007a
+order 0078 0421 007a
+order 0078 0422 007a
+order 0078 0423 007a
+order 0078 0423 030b 007a
+order 0078 0424 007a
+order 0078 0425 007a
+order 0078 0426 007a
+order 0078 0427 007a
+order 0078 0428 007a
+order 0078 0429 007a
+order 0078 042a 007a
+order 0078 042b 007a
+order 0078 042c 007a
+order 0078 042d 007a
+order 0078 042e 007a
+order 0078 042f 007a
+order 0078 0402 007a
+order 0078 0404 007a
+order 0078 0405 007a
+order 0078 0406 007a
+order 0078 0408 007a
+order 0078 0409 007a
+order 0078 040a 007a
+order 0078 040b 007a
+order 0078 040f 007a
+order 0078 0460 007a
+order 0078 0462 007a
+order 0078 0464 007a
+order 0078 0466 007a
+order 0078 0468 007a
+order 0078 046a 007a
+order 0078 046c 007a
+order 0078 046e 007a
+order 0078 0470 007a
+order 0078 0472 007a
+order 0078 0474 007a
+order 0078 0478 007a
+order 0078 047a 007a
+order 0078 047c 007a
+order 0078 047e 007a
+order 0078 0480 007a
+order 0078 0482 007a
+order 0078 048f 007a
+order 0078 0490 007a
+order 0078 0492 007a
+order 0078 0494 007a
+order 0078 0496 007a
+order 0078 0498 007a
+order 0078 049a 007a
+order 0078 049c 007a
+order 0078 049e 007a
+order 0078 04a0 007a
+order 0078 04a2 007a
+order 0078 04a4 007a
+order 0078 04a6 007a
+order 0078 04a8 007a
+order 0078 04aa 007a
+order 0078 04ac 007a
+order 0078 04ae 007a
+order 0078 04b0 007a
+order 0078 04b2 007a
+order 0078 04b4 007a
+order 0078 04b6 007a
+order 0078 04b8 007a
+order 0078 04ba 007a
+order 0078 04bc 007a
+order 0078 04be 007a
+order 0078 04c0 007a
+order 0078 04c3 007a
+order 0078 04c5 007a
+order 0078 04c6 007a
+order 0078 04c7 007a
+order 0078 04c9 007a
+order 0078 04ca 007a
+order 0078 04cb 007a
+order 0078 04cd 007a
+order 0078 0502 007a
+order 0078 0530 007a
+order 0078 0557 007a
+order 0078 0560 007a
+order 0078 0531 007a
+order 0078 0532 007a
+order 0078 0533 007a
+order 0078 0534 007a
+order 0078 0535 007a
+order 0078 0536 007a
+order 0078 0537 007a
+order 0078 0538 007a
+order 0078 0539 007a
+order 0078 053a 007a
+order 0078 053b 007a
+order 0078 053c 007a
+order 0078 053d 007a
+order 0078 053e 007a
+order 0078 053f 007a
+order 0078 0540 007a
+order 0078 0541 007a
+order 0078 0542 007a
+order 0078 0543 007a
+order 0078 0544 007a
+order 0078 0545 007a
+order 0078 0546 007a
+order 0078 0547 007a
+order 0078 0548 007a
+order 0078 0549 007a
+order 0078 054a 007a
+order 0078 054b 007a
+order 0078 054c 007a
+order 0078 054d 007a
+order 0078 054e 007a
+order 0078 054f 007a
+order 0078 0550 007a
+order 0078 0551 007a
+order 0078 0552 007a
+order 0078 0553 007a
+order 0078 0554 007a
+order 0078 0555 007a
+order 0078 0556 007a
+order 0078 0587 007a
+order 0078 0589 007a
+order 0078 05db 007a
+order 0078 062b 007a
+order 0078 068a 007a
+order 0078 06eb 007a
+order 0078 074c 007a
+order 0078 07ad 007a
+order 0078 080e 007a
+order 0078 086f 007a
+order 0078 08d0 007a
+order 0078 092b 007a
+order 0078 0992 007a
+order 0078 09f3 007a
+order 0078 0a50 007a
+order 0078 0ab5 007a
+order 0078 0b16 007a
+order 0078 0b77 007a
+order 0078 0bd8 007a
+order 0078 0c39 007a
+order 0078 0c9a 007a
+order 0078 0cfb 007a
+order 0078 0d5c 007a
+order 0078 0dbd 007a
+order 0078 0e1e 007a
+order 0078 0e7f 007a
+order 0078 0ee0 007a
+order 0078 0f40 0fb5 007a
+order 0078 0fa3 007a
+order 0078 1003 007a
+order 0078 1064 007a
+order 0078 109f 007a
+order 0078 10c6 007a
+order 0078 10cf 007a
+order 0078 10a0 007a
+order 0078 10a1 007a
+order 0078 10a2 007a
+order 0078 10a3 007a
+order 0078 10a4 007a
+order 0078 10a5 007a
+order 0078 10a6 007a
+order 0078 10a7 007a
+order 0078 10a8 007a
+order 0078 10a9 007a
+order 0078 10aa 007a
+order 0078 10ab 007a
+order 0078 10ac 007a
+order 0078 10ad 007a
+order 0078 10ae 007a
+order 0078 10af 007a
+order 0078 10b0 007a
+order 0078 10b1 007a
+order 0078 10b2 007a
+order 0078 10b3 007a
+order 0078 10b4 007a
+order 0078 10b5 007a
+order 0078 10b6 007a
+order 0078 10b7 007a
+order 0078 10b8 007a
+order 0078 10b9 007a
+order 0078 10ba 007a
+order 0078 10bb 007a
+order 0078 10bc 007a
+order 0078 10bd 007a
+order 0078 10be 007a
+order 0078 10bf 007a
+order 0078 10c0 007a
+order 0078 10c1 007a
+order 0078 10c2 007a
+order 0078 10c3 007a
+order 0078 10c4 007a
+order 0078 10c5 007a
+order 0078 10f6 007a
+order 0078 1100 1163 11ba 007a
+order 0078 1100 1167 11ab 007a
+order 0078 1100 116a 11b8 007a
+order 0078 1100 116e 11a9 007a
+order 0078 1100 1171 11b6 007a
+order 0078 1100 1175 007a
+order 0078 1101 1163 11b3 007a
+order 0078 1101 1166 11c0 007a
+order 0078 1101 116a 11b1 007a
+order 0078 1101 116d 11be 007a
+order 0078 1101 1171 11af 007a
+order 0078 1101 1174 11bc 007a
+order 0078 1102 1163 11ac 007a
+order 0078 1102 1166 11b9 007a
+order 0078 1102 116a 11aa 007a
+order 0078 1102 116d 11b7 007a
+order 0078 1102 1171 11a8 007a
+order 0078 1102 1174 11b5 007a
+order 0078 1103 1162 11c1 007a
+order 0078 1103 1166 11b2 007a
+order 0078 1103 1169 11bf 007a
+order 0078 1103 116d 11b0 007a
+order 0078 1103 1170 11bd 007a
+order 0078 1103 1174 11ae 007a
+order 0078 1104 1162 11ba 007a
+order 0078 1104 1166 11ab 007a
+order 0078 1104 1169 11b8 007a
+order 0078 1104 116d 11a9 007a
+order 0078 1104 1170 11b6 007a
+order 0078 1104 1174 007a
+order 0078 1105 1162 11b3 007a
+order 0078 1105 1165 11c0 007a
+order 0078 1105 1169 11b1 007a
+order 0078 1105 116c 11be 007a
+order 0078 1105 1170 11af 007a
+order 0078 1105 1173 11bc 007a
+order 0078 1106 1162 11ac 007a
+order 0078 1106 1165 11b9 007a
+order 0078 1106 1169 11aa 007a
+order 0078 1106 116c 11b7 007a
+order 0078 1106 1170 11a8 007a
+order 0078 1106 1173 11b5 007a
+order 0078 1107 1161 11c1 007a
+order 0078 1107 1165 11b2 007a
+order 0078 1107 1168 11bf 007a
+order 0078 1107 116c 11b0 007a
+order 0078 1107 116f 11bd 007a
+order 0078 1107 1173 11ae 007a
+order 0078 1108 1161 11ba 007a
+order 0078 1108 1165 11ab 007a
+order 0078 1108 1168 11b8 007a
+order 0078 1108 116c 11a9 007a
+order 0078 1108 116f 11b6 007a
+order 0078 1108 1173 007a
+order 0078 1109 1161 11b3 007a
+order 0078 1109 1164 11c0 007a
+order 0078 1109 1168 11b1 007a
+order 0078 1109 116b 11be 007a
+order 0078 1109 116f 11af 007a
+order 0078 1109 1172 11bc 007a
+order 0078 110a 1161 11ac 007a
+order 0078 110a 1164 11b9 007a
+order 0078 110a 1168 11aa 007a
+order 0078 110a 116b 11b7 007a
+order 0078 110a 116f 11a8 007a
+order 0078 110a 1172 11b5 007a
+order 0078 110a 1175 11c2 007a
+order 0078 110b 1164 11b2 007a
+order 0078 110b 1167 11bf 007a
+order 0078 110b 116b 11b0 007a
+order 0078 110b 116e 11bd 007a
+order 0078 110b 1172 11ae 007a
+order 0078 110b 1175 11bb 007a
+order 0078 110c 1164 11ab 007a
+order 0078 110c 1167 11b8 007a
+order 0078 110c 116b 11a9 007a
+order 0078 110c 116e 11b6 007a
+order 0078 110c 1172 007a
+order 0078 110c 1175 11b4 007a
+order 0078 110d 1163 11c0 007a
+order 0078 110d 1167 11b1 007a
+order 0078 110d 116a 11be 007a
+order 0078 110d 116e 11af 007a
+order 0078 110d 1171 11bc 007a
+order 0078 110d 1175 11ad 007a
+order 0078 110e 1163 11b9 007a
+order 0078 110e 1167 11aa 007a
+order 0078 110e 116a 11b7 007a
+order 0078 110e 116e 11a8 007a
+order 0078 110e 1171 11b5 007a
+order 0078 110e 1174 11c2 007a
+order 0078 110f 1163 11b2 007a
+order 0078 110f 1166 11bf 007a
+order 0078 110f 116a 11b0 007a
+order 0078 110f 116d 11bd 007a
+order 0078 110f 1171 11ae 007a
+order 0078 110f 1174 11bb 007a
+order 0078 1110 1163 11ab 007a
+order 0078 1110 1166 11b8 007a
+order 0078 1110 116a 11a9 007a
+order 0078 1110 116d 11b6 007a
+order 0078 1110 1171 007a
+order 0078 1110 1174 11b4 007a
+order 0078 1111 1162 11c0 007a
+order 0078 1111 1166 11b1 007a
+order 0078 1111 1169 11be 007a
+order 0078 1111 116d 11af 007a
+order 0078 1111 1170 11bc 007a
+order 0078 1111 1174 11ad 007a
+order 0078 1112 1162 11b9 007a
+order 0078 1112 1166 11aa 007a
+order 0078 1112 1169 11b7 007a
+order 0078 1112 116d 11a8 007a
+order 0078 1112 1170 11b5 007a
+order 0078 1112 1173 11c2 007a
+order 0078 113b 007a
+order 0078 119c 007a
+order 0078 11fd 007a
+order 0078 125e 007a
+order 0078 12bf 007a
+order 0078 1320 007a
+order 0078 1381 007a
+order 0078 13e2 007a
+order 0078 1443 007a
+order 0078 14a4 007a
+order 0078 1505 007a
+order 0078 1566 007a
+order 0078 15c7 007a
+order 0078 1628 007a
+order 0078 1689 007a
+order 0078 16ea 007a
+order 0078 174b 007a
+order 0078 17ac 007a
+order 0078 180d 007a
+order 0078 186e 007a
+order 0078 18cf 007a
+order 0078 1930 007a
+order 0078 1991 007a
+order 0078 19f2 007a
+order 0078 1a53 007a
+order 0078 1ab4 007a
+order 0078 1b15 007a
+order 0078 1b76 007a
+order 0078 1bd7 007a
+order 0078 1c38 007a
+order 0078 1c99 007a
+order 0078 1cfa 007a
+order 0078 1d5b 007a
+order 0078 1dbc 007a
+order 0078 1fbf 0301 007a
+order 0078 200b 007a
+order 0078 2010 007a
+order 0078 2029 007a
+order 0078 202f 007a
+order 0078 205b 007a
+order 0078 2069 007a
+order 0078 2070 007a
+order 0078 20c2 007a
+order 0078 2123 007a
+order 0078 215f 007a
+order 0078 2160 007a
+order 0078 2161 007a
+order 0078 2162 007a
+order 0078 2163 007a
+order 0078 2164 007a
+order 0078 2165 007a
+order 0078 2166 007a
+order 0078 2167 007a
+order 0078 2168 007a
+order 0078 2169 007a
+order 0078 216a 007a
+order 0078 216b 007a
+order 0078 216c 007a
+order 0078 216d 007a
+order 0078 216e 007a
+order 0078 216f 007a
+order 0078 2180 007a
+order 0078 2194 007a
+order 0078 21f5 007a
+order 0078 2256 007a
+order 0078 22b7 007a
+order 0078 2318 007a
+order 0078 2379 007a
+order 0078 23da 007a
+order 0078 243c 007a
+order 0078 249d 007a
+order 0078 24fe 007a
+order 0078 255f 007a
+order 0078 25c0 007a
+order 0078 2621 007a
+order 0078 2682 007a
+order 0078 26e3 007a
+order 0078 2744 007a
+order 0078 27a5 007a
+order 0078 2806 007a
+order 0078 2867 007a
+order 0078 28c8 007a
+order 0078 2929 007a
+order 0078 298a 007a
+order 0078 29eb 007a
+order 0078 2a4c 007a
+order 0078 2aad 007a
+order 0078 2b0e 007a
+order 0078 2b6f 007a
+order 0078 2bd0 007a
+order 0078 2c31 007a
+order 0078 2c92 007a
+order 0078 2cf3 007a
+order 0078 2d54 007a
+order 0078 2db5 007a
+order 0078 2e16 007a
+order 0078 2e77 007a
+order 0078 2ed8 007a
+order 0078 2f39 007a
+order 0078 2f9a 007a
+order 0078 2ffb 007a
+order 0078 305b 007a
+order 0078 30bb 3099 007a
+order 0078 311e 007a
+order 0078 317f 007a
+order 0078 31e0 007a
+order 0078 3241 007a
+order 0078 32a2 007a
+order 0078 3303 007a
+order 0078 3364 007a
+order 0078 33c5 007a
+order 0078 3426 007a
+order 0078 3487 007a
+order 0078 34e8 007a
+order 0078 3549 007a
+order 0078 35aa 007a
+order 0078 360b 007a
+order 0078 366c 007a
+order 0078 36cd 007a
+order 0078 372e 007a
+order 0078 378f 007a
+order 0078 37f0 007a
+order 0078 3851 007a
+order 0078 38b2 007a
+order 0078 3913 007a
+order 0078 3974 007a
+order 0078 39d5 007a
+order 0078 3a36 007a
+order 0078 3a97 007a
+order 0078 3af8 007a
+order 0078 3b59 007a
+order 0078 3bba 007a
+order 0078 3c1b 007a
+order 0078 3c7c 007a
+order 0078 3cdd 007a
+order 0078 3d3e 007a
+order 0078 3d9f 007a
+order 0078 3e00 007a
+order 0078 3e61 007a
+order 0078 3ec2 007a
+order 0078 3f23 007a
+order 0078 3f84 007a
+order 0078 3fe5 007a
+order 0078 4046 007a
+order 0078 40a7 007a
+order 0078 4108 007a
+order 0078 4169 007a
+order 0078 41ca 007a
+order 0078 422b 007a
+order 0078 428c 007a
+order 0078 42ed 007a
+order 0078 434e 007a
+order 0078 43af 007a
+order 0078 4410 007a
+order 0078 4471 007a
+order 0078 44d2 007a
+order 0078 4533 007a
+order 0078 4594 007a
+order 0078 45f5 007a
+order 0078 4656 007a
+order 0078 46b7 007a
+order 0078 4718 007a
+order 0078 4779 007a
+order 0078 47da 007a
+order 0078 483b 007a
+order 0078 489c 007a
+order 0078 48fd 007a
+order 0078 495e 007a
+order 0078 49bf 007a
+order 0078 4a20 007a
+order 0078 4a81 007a
+order 0078 4ae2 007a
+order 0078 4b43 007a
+order 0078 4ba4 007a
+order 0078 4c05 007a
+order 0078 4c66 007a
+order 0078 4cc7 007a
+order 0078 4d28 007a
+order 0078 4d89 007a
+order 0078 4dea 007a
+order 0078 4e4b 007a
+order 0078 4eac 007a
+order 0078 4f0d 007a
+order 0078 4f6e 007a
+order 0078 4fcf 007a
+order 0078 5030 007a
+order 0078 5091 007a
+order 0078 50f2 007a
+order 0078 5153 007a
+order 0078 51b4 007a
+order 0078 5215 007a
+order 0078 5276 007a
+order 0078 52d7 007a
+order 0078 5338 007a
+order 0078 5399 007a
+order 0078 53fa 007a
+order 0078 545b 007a
+order 0078 54bc 007a
+order 0078 551d 007a
+order 0078 557e 007a
+order 0078 55df 007a
+order 0078 5640 007a
+order 0078 56a1 007a
+order 0078 5702 007a
+order 0078 5763 007a
+order 0078 57c4 007a
+order 0078 5825 007a
+order 0078 5886 007a
+order 0078 58e7 007a
+order 0078 5948 007a
+order 0078 59a9 007a
+order 0078 5a0a 007a
+order 0078 5a6b 007a
+order 0078 5acc 007a
+order 0078 5b2d 007a
+order 0078 5b8e 007a
+order 0078 5bef 007a
+order 0078 5c50 007a
+order 0078 5cb1 007a
+order 0078 5d12 007a
+order 0078 5d73 007a
+order 0078 5dd4 007a
+order 0078 5e35 007a
+order 0078 5e96 007a
+order 0078 5ef7 007a
+order 0078 5f58 007a
+order 0078 5fb9 007a
+order 0078 601a 007a
+order 0078 607b 007a
+order 0078 60dc 007a
+order 0078 613d 007a
+order 0078 619e 007a
+order 0078 61ff 007a
+order 0078 6260 007a
+order 0078 62c1 007a
+order 0078 6322 007a
+order 0078 6383 007a
+order 0078 63e4 007a
+order 0078 6445 007a
+order 0078 64a6 007a
+order 0078 6507 007a
+order 0078 6568 007a
+order 0078 65c9 007a
+order 0078 662a 007a
+order 0078 668b 007a
+order 0078 66ec 007a
+order 0078 674d 007a
+order 0078 67ae 007a
+order 0078 680f 007a
+order 0078 6870 007a
+order 0078 68d1 007a
+order 0078 6932 007a
+order 0078 6993 007a
+order 0078 69f4 007a
+order 0078 6a55 007a
+order 0078 6ab6 007a
+order 0078 6b17 007a
+order 0078 6b78 007a
+order 0078 6bd9 007a
+order 0078 6c3a 007a
+order 0078 6c9b 007a
+order 0078 6cfc 007a
+order 0078 6d5d 007a
+order 0078 6dbe 007a
+order 0078 6e1f 007a
+order 0078 6e80 007a
+order 0078 6ee1 007a
+order 0078 6f42 007a
+order 0078 6fa3 007a
+order 0078 7004 007a
+order 0078 7065 007a
+order 0078 70c6 007a
+order 0078 7127 007a
+order 0078 7188 007a
+order 0078 71e9 007a
+order 0078 724a 007a
+order 0078 72ab 007a
+order 0078 730c 007a
+order 0078 736d 007a
+order 0078 73ce 007a
+order 0078 742f 007a
+order 0078 7490 007a
+order 0078 74f1 007a
+order 0078 7552 007a
+order 0078 75b3 007a
+order 0078 7614 007a
+order 0078 7675 007a
+order 0078 76d6 007a
+order 0078 7737 007a
+order 0078 7798 007a
+order 0078 77f9 007a
+order 0078 785a 007a
+order 0078 78bb 007a
+order 0078 791c 007a
+order 0078 797d 007a
+order 0078 79de 007a
+order 0078 7a3f 007a
+order 0078 7aa0 007a
+order 0078 7b01 007a
+order 0078 7b62 007a
+order 0078 7bc3 007a
+order 0078 7c24 007a
+order 0078 7c85 007a
+order 0078 7ce6 007a
+order 0078 7d47 007a
+order 0078 7da8 007a
+order 0078 7e09 007a
+order 0078 7e6a 007a
+order 0078 7ecb 007a
+order 0078 7f2c 007a
+order 0078 7f8d 007a
+order 0078 7fee 007a
+order 0078 804f 007a
+order 0078 80b0 007a
+order 0078 8111 007a
+order 0078 8172 007a
+order 0078 81d3 007a
+order 0078 8234 007a
+order 0078 8295 007a
+order 0078 82f6 007a
+order 0078 8357 007a
+order 0078 83b8 007a
+order 0078 8419 007a
+order 0078 847a 007a
+order 0078 84db 007a
+order 0078 853c 007a
+order 0078 859d 007a
+order 0078 85fe 007a
+order 0078 865f 007a
+order 0078 86c0 007a
+order 0078 8721 007a
+order 0078 8782 007a
+order 0078 87e3 007a
+order 0078 8844 007a
+order 0078 88a5 007a
+order 0078 8906 007a
+order 0078 8967 007a
+order 0078 89c8 007a
+order 0078 8a29 007a
+order 0078 8a8a 007a
+order 0078 8aeb 007a
+order 0078 8b4c 007a
+order 0078 8bad 007a
+order 0078 8c0e 007a
+order 0078 8c6f 007a
+order 0078 8cd0 007a
+order 0078 8d31 007a
+order 0078 8d92 007a
+order 0078 8df3 007a
+order 0078 8e54 007a
+order 0078 8eb5 007a
+order 0078 8f16 007a
+order 0078 8f77 007a
+order 0078 8fd8 007a
+order 0078 9039 007a
+order 0078 909a 007a
+order 0078 90fb 007a
+order 0078 915c 007a
+order 0078 91bd 007a
+order 0078 921e 007a
+order 0078 927f 007a
+order 0078 92e0 007a
+order 0078 9341 007a
+order 0078 93a2 007a
+order 0078 9403 007a
+order 0078 9464 007a
+order 0078 94c5 007a
+order 0078 9526 007a
+order 0078 9587 007a
+order 0078 95e8 007a
+order 0078 9649 007a
+order 0078 96aa 007a
+order 0078 970b 007a
+order 0078 976c 007a
+order 0078 97cd 007a
+order 0078 982e 007a
+order 0078 988f 007a
+order 0078 98f0 007a
+order 0078 9951 007a
+order 0078 99b2 007a
+order 0078 9a13 007a
+order 0078 9a74 007a
+order 0078 9ad5 007a
+order 0078 9b36 007a
+order 0078 9b97 007a
+order 0078 9bf8 007a
+order 0078 9c59 007a
+order 0078 9cba 007a
+order 0078 9d1b 007a
+order 0078 9d7c 007a
+order 0078 9ddd 007a
+order 0078 9e3e 007a
+order 0078 9e9f 007a
+order 0078 9f00 007a
+order 0078 9f61 007a
+order 0078 9fc2 007a
+order 0078 a023 007a
+order 0078 a084 007a
+order 0078 a0e5 007a
+order 0078 a146 007a
+order 0078 a1a7 007a
+order 0078 a208 007a
+order 0078 a269 007a
+order 0078 a2ca 007a
+order 0078 a32b 007a
+order 0078 a38c 007a
+order 0078 a3ed 007a
+order 0078 a44e 007a
+order 0078 a4af 007a
+order 0078 a510 007a
+order 0078 a571 007a
+order 0078 a5d2 007a
+order 0078 a633 007a
+order 0078 a694 007a
+order 0078 a6f5 007a
+order 0078 a756 007a
+order 0078 a7b7 007a
+order 0078 a818 007a
+order 0078 a879 007a
+order 0078 a8da 007a
+order 0078 a93b 007a
+order 0078 a99c 007a
+order 0078 a9fd 007a
+order 0078 aa5e 007a
+order 0078 aabf 007a
+order 0078 ab20 007a
+order 0078 ab81 007a
+order 0078 abe2 007a
+order 0078 d7e7 007a
+order 0078 e048 007a
+order 0078 e0a9 007a
+order 0078 e10a 007a
+order 0078 e16b 007a
+order 0078 e1cc 007a
+order 0078 e22d 007a
+order 0078 e28e 007a
+order 0078 e2ef 007a
+order 0078 e350 007a
+order 0078 e3b1 007a
+order 0078 e412 007a
+order 0078 e473 007a
+order 0078 e4d4 007a
+order 0078 e535 007a
+order 0078 e596 007a
+order 0078 e5f7 007a
+order 0078 e658 007a
+order 0078 e6b9 007a
+order 0078 e71a 007a
+order 0078 e77b 007a
+order 0078 e7dc 007a
+order 0078 e83d 007a
+order 0078 e89e 007a
+order 0078 e8ff 007a
+order 0078 e960 007a
+order 0078 e9c1 007a
+order 0078 ea22 007a
+order 0078 ea83 007a
+order 0078 eae4 007a
+order 0078 eb45 007a
+order 0078 eba6 007a
+order 0078 ec07 007a
+order 0078 ec68 007a
+order 0078 ecc9 007a
+order 0078 ed2a 007a
+order 0078 ed8b 007a
+order 0078 edec 007a
+order 0078 ee4d 007a
+order 0078 eeae 007a
+order 0078 ef0f 007a
+order 0078 ef70 007a
+order 0078 efd1 007a
+order 0078 f032 007a
+order 0078 f093 007a
+order 0078 f0f4 007a
+order 0078 f155 007a
+order 0078 f1b6 007a
+order 0078 f217 007a
+order 0078 f278 007a
+order 0078 f2d9 007a
+order 0078 f33a 007a
+order 0078 f39b 007a
+order 0078 f3fc 007a
+order 0078 f45d 007a
+order 0078 f4be 007a
+order 0078 f51f 007a
+order 0078 f580 007a
+order 0078 f5e1 007a
+order 0078 f642 007a
+order 0078 f6a3 007a
+order 0078 f704 007a
+order 0078 f765 007a
+order 0078 f7c6 007a
+order 0078 f827 007a
+order 0078 f888 007a
+order 0078 f8e9 007a
+order 0078 f94a 007a
+order 0078 f9ab 007a
+order 0078 fa0c 007a
+order 0078 fa6d 007a
+order 0078 face 007a
+order 0078 fb51 007a
+order 0078 fbb2 007a
+order 0078 fc13 007a
+order 0078 fc74 007a
+order 0078 fcd5 007a
+order 0078 fd36 007a
+order 0078 fd97 007a
+order 0078 fdf8 007a
+order 0078 fe59 007a
+order 0078 feba 007a
+order 0078 fefe 007a
+order 0078 ff00 007a
+order 0078 ff1c 007a
+order 0078 ff20 007a
+order 0078 ff3b 007a
+order 0078 ff40 007a
+order 0078 ff21 007a
+order 0078 ff22 007a
+order 0078 ff23 007a
+order 0078 ff24 007a
+order 0078 ff25 007a
+order 0078 ff26 007a
+order 0078 ff27 007a
+order 0078 ff28 007a
+order 0078 ff29 007a
+order 0078 ff2a 007a
+order 0078 ff2b 007a
+order 0078 ff2c 007a
+order 0078 ff2d 007a
+order 0078 ff2e 007a
+order 0078 ff2f 007a
+order 0078 ff30 007a
+order 0078 ff31 007a
+order 0078 ff32 007a
+order 0078 ff33 007a
+order 0078 ff34 007a
+order 0078 ff35 007a
+order 0078 ff36 007a
+order 0078 ff37 007a
+order 0078 ff38 007a
+order 0078 ff39 007a
+order 0078 ff3a 007a
+order 0078 ff5b 007a
+order 0078 ff97 007a
+order 0078 fff8 007a
+order 0078 0000 007a
+same 0041 0061
+same 0042 0062
+same 0043 0063
+same 0044 0064
+same 0045 0065
+same 0046 0066
+same 0047 0067
+same 0048 0068
+same 0049 0069
+same 004a 006a
+same 004b 006b
+same 004c 006c
+same 004d 006d
+same 004e 006e
+same 004f 006f
+same 0050 0070
+same 0051 0071
+same 0052 0072
+same 0053 0073
+same 0054 0074
+same 0055 0075
+same 0056 0076
+same 0057 0077
+same 0058 0078
+same 0059 0079
+same 005a 007a
+same 00c6 00e6
+same 00d0 00f0
+same 00d8 00f8
+same 00de 00fe
+same 0110 0111
+same 0126 0127
+same 0132 0133
+same 013f 0140
+same 0141 0142
+same 014a 014b
+same 0152 0153
+same 0166 0167
+same 0181 0253
+same 0182 0183
+same 0184 0185
+same 0186 0254
+same 0187 0188
+same 0189 0256
+same 018a 0257
+same 018b 018c
+same 018e 01dd
+same 018f 0259
+same 0190 025b
+same 0191 0192
+same 0193 0260
+same 0194 0263
+same 0196 0269
+same 0197 0268
+same 0198 0199
+same 019c 026f
+same 019d 0272
+same 019f 0275
+same 01a2 01a3
+same 01a4 01a5
+same 01a7 01a8
+same 01a9 0283
+same 01ac 01ad
+same 01ae 0288
+same 01b1 028a
+same 01b2 028b
+same 01b3 01b4
+same 01b5 01b6
+same 01b7 0292
+same 01b8 01b9
+same 01bc 01bd
+same 01c4 01c5
+same 01c4 01c6
+same 01c7 01c8
+same 01c7 01c9
+same 01ca 01cb
+same 01ca 01cc
+same 01e4 01e5
+same 01f1 01f2
+same 01f1 01f3
+same 0391 03b1
+same 0392 03b2
+same 0393 03b3
+same 0394 03b4
+same 0395 03b5
+same 0396 03b6
+same 0397 03b7
+same 0398 03b8
+same 0399 03b9
+same 039a 03ba
+same 039b 03bb
+same 039c 03bc
+same 039d 03bd
+same 039e 03be
+same 039f 03bf
+same 03a0 03c0
+same 03a1 03c1
+same 03a3 03c3
+same 03a4 03c4
+same 03a5 03c5
+same 03a6 03c6
+same 03a7 03c7
+same 03a8 03c8
+same 03a9 03c9
+same 03e2 03e3
+same 03e4 03e5
+same 03e6 03e7
+same 03e8 03e9
+same 03ea 03eb
+same 03ec 03ed
+same 03ee 03ef
+same 0402 0452
+same 0404 0454
+same 0405 0455
+same 0406 0456
+same 0408 0458
+same 0409 0459
+same 040a 045a
+same 040b 045b
+same 040f 045f
+same 0410 0430
+same 0411 0431
+same 0412 0432
+same 0413 0433
+same 0414 0434
+same 0415 0435
+same 0416 0436
+same 0417 0437
+same 0418 0438
+same 041a 043a
+same 041b 043b
+same 041c 043c
+same 041d 043d
+same 041e 043e
+same 041f 043f
+same 0420 0440
+same 0421 0441
+same 0422 0442
+same 0423 0443
+same 0424 0444
+same 0425 0445
+same 0426 0446
+same 0427 0447
+same 0428 0448
+same 0429 0449
+same 042a 044a
+same 042b 044b
+same 042c 044c
+same 042d 044d
+same 042e 044e
+same 042f 044f
+same 0460 0461
+same 0462 0463
+same 0464 0465
+same 0466 0467
+same 0468 0469
+same 046a 046b
+same 046c 046d
+same 046e 046f
+same 0470 0471
+same 0472 0473
+same 0474 0475
+same 0478 0479
+same 047a 047b
+same 047c 047d
+same 047e 047f
+same 0480 0481
+same 0490 0491
+same 0492 0493
+same 0494 0495
+same 0496 0497
+same 0498 0499
+same 049a 049b
+same 049c 049d
+same 049e 049f
+same 04a0 04a1
+same 04a2 04a3
+same 04a4 04a5
+same 04a6 04a7
+same 04a8 04a9
+same 04aa 04ab
+same 04ac 04ad
+same 04ae 04af
+same 04b0 04b1
+same 04b2 04b3
+same 04b4 04b5
+same 04b6 04b7
+same 04b8 04b9
+same 04ba 04bb
+same 04bc 04bd
+same 04be 04bf
+same 04c3 04c4
+same 04c7 04c8
+same 04cb 04cc
+same 0531 0561
+same 0532 0562
+same 0533 0563
+same 0534 0564
+same 0535 0565
+same 0536 0566
+same 0537 0567
+same 0538 0568
+same 0539 0569
+same 053a 056a
+same 053b 056b
+same 053c 056c
+same 053d 056d
+same 053e 056e
+same 053f 056f
+same 0540 0570
+same 0541 0571
+same 0542 0572
+same 0543 0573
+same 0544 0574
+same 0545 0575
+same 0546 0576
+same 0547 0577
+same 0548 0578
+same 0549 0579
+same 054a 057a
+same 054b 057b
+same 054c 057c
+same 054d 057d
+same 054e 057e
+same 054f 057f
+same 0550 0580
+same 0551 0581
+same 0552 0582
+same 0553 0583
+same 0554 0584
+same 0555 0585
+same 0556 0586
+same 10a0 10d0
+same 10a1 10d1
+same 10a2 10d2
+same 10a3 10d3
+same 10a4 10d4
+same 10a5 10d5
+same 10a6 10d6
+same 10a7 10d7
+same 10a8 10d8
+same 10a9 10d9
+same 10aa 10da
+same 10ab 10db
+same 10ac 10dc
+same 10ad 10dd
+same 10ae 10de
+same 10af 10df
+same 10b0 10e0
+same 10b1 10e1
+same 10b2 10e2
+same 10b3 10e3
+same 10b4 10e4
+same 10b5 10e5
+same 10b6 10e6
+same 10b7 10e7
+same 10b8 10e8
+same 10b9 10e9
+same 10ba 10ea
+same 10bb 10eb
+same 10bc 10ec
+same 10bd 10ed
+same 10be 10ee
+same 10bf 10ef
+same 10c0 10f0
+same 10c1 10f1
+same 10c2 10f2
+same 10c3 10f3
+same 10c4 10f4
+same 10c5 10f5
+same 2160 2170
+same 2161 2171
+same 2162 2172
+same 2163 2173
+same 2164 2174
+same 2165 2175
+same 2166 2176
+same 2167 2177
+same 2168 2178
+same 2169 2179
+same 216a 217a
+same 216b 217b
+same 216c 217c
+same 216d 217d
+same 216e 217e
+same 216f 217f
+same ff21 ff41
+same ff22 ff42
+same ff23 ff43
+same ff24 ff44
+same ff25 ff45
+same ff26 ff46
+same ff27 ff47
+same ff28 ff48
+same ff29 ff49
+same ff2a ff4a
+same ff2b ff4b
+same ff2c ff4c
+same ff2d ff4d
+same ff2e ff4e
+same ff2f ff4f
+same ff30 ff50
+same ff31 ff51
+same ff32 ff52
+same ff33 ff53
+same ff34 ff54
+same ff35 ff55
+same ff36 ff56
+same ff37 ff57
+same ff38 ff58
+same ff39 ff59
+same ff3a ff5a
+ignored 200c
+ignored 200d
+ignored 200e
+ignored 200f
+ignored 202a
+ignored 202b
+ignored 202c
+ignored 202d
+ignored 202e
+ignored 206a
+ignored 206b
+ignored 206c
+ignored 206d
+ignored 206e
+ignored 206f
+ignored feff
+decomposed 00c0 0041 0300
+decomposed 00c1 0041 0301
+decomposed 00c2 0041 0302
+decomposed 00c3 0041 0303
+decomposed 00c4 0041 0308
+decomposed 00c5 0041 030a
+decomposed 00c7 0043 0327
+decomposed 00c8 0045 0300
+decomposed 00c9 0045 0301
+decomposed 00ca 0045 0302
+decomposed 00cb 0045 0308
+decomposed 00cc 0049 0300
+decomposed 00cd 0049 0301
+decomposed 00ce 0049 0302
+decomposed 00cf 0049 0308
+decomposed 00d1 004e 0303
+decomposed 00d2 004f 0300
+decomposed 00d3 004f 0301
+decomposed 00d4 004f 0302
+decomposed 00d5 004f 0303
+decomposed 00d6 004f 0308
+decomposed 00d9 0055 0300
+decomposed 00da 0055 0301
+decomposed 00db 0055 0302
+decomposed 00dc 0055 0308
+decomposed 00dd 0059 0301
+decomposed 00ff 0079 0308
+decomposed 0100 0041 0304
+decomposed 0102 0041 0306
+decomposed 0104 0041 0328
+decomposed 0106 0043 0301
+decomposed 0108 0043 0302
+decomposed 010a 0043 0307
+decomposed 010c 0043 030c
+decomposed 010e 0044 030c
+decomposed 0112 0045 0304
+decomposed 0114 0045 0306
+decomposed 0116 0045 0307
+decomposed 0118 0045 0328
+decomposed 011a 0045 030c
+decomposed 011c 0047 0302
+decomposed 011e 0047 0306
+decomposed 0120 0047 0307
+decomposed 0122 0047 0327
+decomposed 0124 0048 0302
+decomposed 0128 0049 0303
+decomposed 012a 0049 0304
+decomposed 012c 0049 0306
+decomposed 012e 0049 0328
+decomposed 0130 0049 0307
+decomposed 0134 004a 0302
+decomposed 0136 004b 0327
+decomposed 0139 004c 0301
+decomposed 013b 004c 0327
+decomposed 013d 004c 030c
+decomposed 0143 004e 0301
+decomposed 0145 004e 0327
+decomposed 0147 004e 030c
+decomposed 014c 004f 0304
+decomposed 014e 004f 0306
+decomposed 0150 004f 030b
+decomposed 0154 0052 0301
+decomposed 0156 0052 0327
+decomposed 0158 0052 030c
+decomposed 015a 0053 0301
+decomposed 015c 0053 0302
+decomposed 015e 0053 0327
+decomposed 0160 0053 030c
+decomposed 0162 0054 0327
+decomposed 0164 0054 030c
+decomposed 0168 0055 0303
+decomposed 016a 0055 0304
+decomposed 016c 0055 0306
+decomposed 016e 0055 030a
+decomposed 0170 0055 030b
+decomposed 0172 0055 0328
+decomposed 0174 0057 0302
+decomposed 0176 0059 0302
+decomposed 0179 005a 0301
+decomposed 017b 005a 0307
+decomposed 017d 005a 030c
+decomposed 01a0 004f 031b
+decomposed 01af 0055 031b
+decomposed 01cd 0041 030c
+decomposed 01cf 0049 030c
+decomposed 01d1 004f 030c
+decomposed 01d3 0055 030c
+decomposed 01d5 0055 0308 0304
+decomposed 01d7 0055 0308 0301
+decomposed 01d9 0055 0308 030c
+decomposed 01db 0055 0308 0300
+decomposed 01de 0041 0308 0304
+decomposed 01e0 0041 0307 0304
+decomposed 01e2 00c6 0304
+decomposed 01e6 0047 030c
+decomposed 01e8 004b 030c
+decomposed 01ea 004f 0328
+decomposed 01ec 004f 0328 0304
+decomposed 01ee 01b7 030c
+decomposed 01f0 006a 030c
+decomposed 01f4 0047 0301
+decomposed 01f8 004e 0300
+decomposed 01fa 0041 030a 0301
+decomposed 01fc 00c6 0301
+decomposed 01fe 00d8 0301
+decomposed 0200 0041 030f
+decomposed 0202 0041 0311
+decomposed 0204 0045 030f
+decomposed 0206 0045 0311
+decomposed 0208 0049 030f
+decomposed 020a 0049 0311
+decomposed 020c 004f 030f
+decomposed 020e 004f 0311
+decomposed 0210 0052 030f
+decomposed 0212 0052 0311
+decomposed 0214 0055 030f
+decomposed 0216 0055 0311
+decomposed 0218 0053 0326
+decomposed 021a 0054 0326
+decomposed 021e 0048 030c
+decomposed 0226 0041 0307
+decomposed 0228 0045 0327
+decomposed 022a 004f 0308 0304
+decomposed 022c 004f 0303 0304
+decomposed 022e 004f 0307
+decomposed 0230 004f 0307 0304
+decomposed 0232 0059 0304
+decomposed 0344 0308 0301
+decomposed 0385 00a8 0301
+decomposed 0386 0391 0301
+decomposed 0388 0395 0301
+decomposed 0389 0397 0301
+decomposed 038a 0399 0301
+decomposed 038c 039f 0301
+decomposed 038e 03a5 0301
+decomposed 038f 03a9 0301
+decomposed 0390 03b9 0308 0301
+decomposed 03aa 0399 0308
+decomposed 03ab 03a5 0308
+decomposed 03b0 03c5 0308 0301
+decomposed 03d3 03d2 0301
+decomposed 03d4 03d2 0308
+decomposed 0400 0415 0300
+decomposed 0401 0415 0308
+decomposed 0403 0413 0301
+decomposed 0407 0406 0308
+decomposed 040c 041a 0301
+decomposed 040d 0418 0300
+decomposed 040e 0423 0306
+decomposed 0419 0418 0306
+decomposed 0476 0474 030f
+decomposed 04c1 0416 0306
+decomposed 04d0 0410 0306
+decomposed 04d2 0410 0308
+decomposed 04d6 0415 0306
+decomposed 04da 04d8 0308
+decomposed 04db 04d9 0308
+decomposed 04dc 0416 0308
+decomposed 04de 0417 0308
+decomposed 04e2 0418 0304
+decomposed 04e4 0418 0308
+decomposed 04e6 041e 0308
+decomposed 04ea 04e8 0308
+decomposed 04eb 04e9 0308
+decomposed 04ec 042d 0308
+decomposed 04ee 0423 0304
+decomposed 04f0 0423 0308
+decomposed 04f2 0423 030b
+decomposed 04f4 0427 0308
+decomposed 04f8 042b 0308
+decomposed 0622 0627 0653
+decomposed 0623 0627 0654
+decomposed 0624 0648 0654
+decomposed 0625 0627 0655
+decomposed 0626 064a 0654
+decomposed 06c0 06d5 0654
+decomposed 06c2 06c1 0654
+decomposed 06d3 06d2 0654
+decomposed 0929 0928 093c
+decomposed 0931 0930 093c
+decomposed 0934 0933 093c
+decomposed 0958 0915 093c
+decomposed 0959 0916 093c
+decomposed 095a 0917 093c
+decomposed 095b 091c 093c
+decomposed 095c 0921 093c
+decomposed 095d 0922 093c
+decomposed 095e 092b 093c
+decomposed 095f 092f 093c
+decomposed 09cb 09c7 09be
+decomposed 09cc 09c7 09d7
+decomposed 09dc 09a1 09bc
+decomposed 09dd 09a2 09bc
+decomposed 09df 09af 09bc
+decomposed 0a33 0a32 0a3c
+decomposed 0a36 0a38 0a3c
+decomposed 0a59 0a16 0a3c
+decomposed 0a5a 0a17 0a3c
+decomposed 0a5b 0a1c 0a3c
+decomposed 0a5e 0a2b 0a3c
+decomposed 0b48 0b47 0b56
+decomposed 0b4b 0b47 0b3e
+decomposed 0b4c 0b47 0b57
+decomposed 0b5c 0b21 0b3c
+decomposed 0b5d 0b22 0b3c
+decomposed 0b94 0b92 0bd7
+decomposed 0bca 0bc6 0bbe
+decomposed 0bcb 0bc7 0bbe
+decomposed 0bcc 0bc6 0bd7
+decomposed 0c48 0c46 0c56
+decomposed 0cc0 0cbf 0cd5
+decomposed 0cc7 0cc6 0cd5
+decomposed 0cc8 0cc6 0cd6
+decomposed 0cca 0cc6 0cc2
+decomposed 0ccb 0cc6 0cc2 0cd5
+decomposed 0d4a 0d46 0d3e
+decomposed 0d4b 0d47 0d3e
+decomposed 0d4c 0d46 0d57
+decomposed 0dda 0dd9 0dca
+decomposed 0ddc 0dd9 0dcf
+decomposed 0ddd 0dd9 0dcf 0dca
+decomposed 0dde 0dd9 0ddf
+decomposed 0f43 0f42 0fb7
+decomposed 0f4d 0f4c 0fb7
+decomposed 0f52 0f51 0fb7
+decomposed 0f57 0f56 0fb7
+decomposed 0f5c 0f5b 0fb7
+decomposed 0f69 0f40 0fb5
+decomposed 0f73 0f71 0f72
+decomposed 0f75 0f71 0f74
+decomposed 0f76 0fb2 0f80
+decomposed 0f78 0fb3 0f80
+decomposed 0f81 0f71 0f80
+decomposed 0f93 0f92 0fb7
+decomposed 0f9d 0f9c 0fb7
+decomposed 0fa2 0fa1 0fb7
+decomposed 0fa7 0fa6 0fb7
+decomposed 0fac 0fab 0fb7
+decomposed 0fb9 0f90 0fb5
+decomposed 1026 1025 102e
+decomposed 1e00 0041 0325
+decomposed 1e02 0042 0307
+decomposed 1e04 0042 0323
+decomposed 1e06 0042 0331
+decomposed 1e08 0043 0327 0301
+decomposed 1e0a 0044 0307
+decomposed 1e0c 0044 0323
+decomposed 1e0e 0044 0331
+decomposed 1e10 0044 0327
+decomposed 1e12 0044 032d
+decomposed 1e14 0045 0304 0300
+decomposed 1e16 0045 0304 0301
+decomposed 1e18 0045 032d
+decomposed 1e1a 0045 0330
+decomposed 1e1c 0045 0327 0306
+decomposed 1e1e 0046 0307
+decomposed 1e20 0047 0304
+decomposed 1e22 0048 0307
+decomposed 1e24 0048 0323
+decomposed 1e26 0048 0308
+decomposed 1e28 0048 0327
+decomposed 1e2a 0048 032e
+decomposed 1e2c 0049 0330
+decomposed 1e2e 0049 0308 0301
+decomposed 1e30 004b 0301
+decomposed 1e32 004b 0323
+decomposed 1e34 004b 0331
+decomposed 1e36 004c 0323
+decomposed 1e38 004c 0323 0304
+decomposed 1e3a 004c 0331
+decomposed 1e3c 004c 032d
+decomposed 1e3e 004d 0301
+decomposed 1e40 004d 0307
+decomposed 1e42 004d 0323
+decomposed 1e44 004e 0307
+decomposed 1e46 004e 0323
+decomposed 1e48 004e 0331
+decomposed 1e4a 004e 032d
+decomposed 1e4c 004f 0303 0301
+decomposed 1e4e 004f 0303 0308
+decomposed 1e50 004f 0304 0300
+decomposed 1e52 004f 0304 0301
+decomposed 1e54 0050 0301
+decomposed 1e56 0050 0307
+decomposed 1e58 0052 0307
+decomposed 1e5a 0052 0323
+decomposed 1e5c 0052 0323 0304
+decomposed 1e5e 0052 0331
+decomposed 1e60 0053 0307
+decomposed 1e62 0053 0323
+decomposed 1e64 0053 0301 0307
+decomposed 1e66 0053 030c 0307
+decomposed 1e68 0053 0323 0307
+decomposed 1e6a 0054 0307
+decomposed 1e6c 0054 0323
+decomposed 1e6e 0054 0331
+decomposed 1e70 0054 032d
+decomposed 1e72 0055 0324
+decomposed 1e74 0055 0330
+decomposed 1e76 0055 032d
+decomposed 1e78 0055 0303 0301
+decomposed 1e7a 0055 0304 0308
+decomposed 1e7c 0056 0303
+decomposed 1e7e 0056 0323
+decomposed 1e80 0057 0300
+decomposed 1e82 0057 0301
+decomposed 1e84 0057 0308
+decomposed 1e86 0057 0307
+decomposed 1e88 0057 0323
+decomposed 1e8a 0058 0307
+decomposed 1e8c 0058 0308
+decomposed 1e8e 0059 0307
+decomposed 1e90 005a 0302
+decomposed 1e92 005a 0323
+decomposed 1e94 005a 0331
+decomposed 1e96 0068 0331
+decomposed 1e97 0074 0308
+decomposed 1e98 0077 030a
+decomposed 1e99 0079 030a
+decomposed 1e9b 017f 0307
+decomposed 1ea0 0041 0323
+decomposed 1ea2 0041 0309
+decomposed 1ea4 0041 0302 0301
+decomposed 1ea6 0041 0302 0300
+decomposed 1ea8 0041 0302 0309
+decomposed 1eaa 0041 0302 0303
+decomposed 1eac 0041 0323 0302
+decomposed 1eae 0041 0306 0301
+decomposed 1eb0 0041 0306 0300
+decomposed 1eb2 0041 0306 0309
+decomposed 1eb4 0041 0306 0303
+decomposed 1eb6 0041 0323 0306
+decomposed 1eb8 0045 0323
+decomposed 1eba 0045 0309
+decomposed 1ebc 0045 0303
+decomposed 1ebe 0045 0302 0301
+decomposed 1ec0 0045 0302 0300
+decomposed 1ec2 0045 0302 0309
+decomposed 1ec4 0045 0302 0303
+decomposed 1ec6 0045 0323 0302
+decomposed 1ec8 0049 0309
+decomposed 1eca 0049 0323
+decomposed 1ecc 004f 0323
+decomposed 1ece 004f 0309
+decomposed 1ed0 004f 0302 0301
+decomposed 1ed2 004f 0302 0300
+decomposed 1ed4 004f 0302 0309
+decomposed 1ed6 004f 0302 0303
+decomposed 1ed8 004f 0323 0302
+decomposed 1eda 004f 031b 0301
+decomposed 1edc 004f 031b 0300
+decomposed 1ede 004f 031b 0309
+decomposed 1ee0 004f 031b 0303
+decomposed 1ee2 004f 031b 0323
+decomposed 1ee4 0055 0323
+decomposed 1ee6 0055 0309
+decomposed 1ee8 0055 031b 0301
+decomposed 1eea 0055 031b 0300
+decomposed 1eec 0055 031b 0309
+decomposed 1eee 0055 031b 0303
+decomposed 1ef0 0055 031b 0323
+decomposed 1ef2 0059 0300
+decomposed 1ef4 0059 0323
+decomposed 1ef6 0059 0309
+decomposed 1ef8 0059 0303
+decomposed 1f00 03b1 0313
+decomposed 1f01 03b1 0314
+decomposed 1f02 03b1 0313 0300
+decomposed 1f03 03b1 0314 0300
+decomposed 1f04 03b1 0313 0301
+decomposed 1f05 03b1 0314 0301
+decomposed 1f06 03b1 0313 0342
+decomposed 1f07 03b1 0314 0342
+decomposed 1f10 03b5 0313
+decomposed 1f11 03b5 0314
+decomposed 1f12 03b5 0313 0300
+decomposed 1f13 03b5 0314 0300
+decomposed 1f14 03b5 0313 0301
+decomposed 1f15 03b5 0314 0301
+decomposed 1f20 03b7 0313
+decomposed 1f21 03b7 0314
+decomposed 1f22 03b7 0313 0300
+decomposed 1f23 03b7 0314 0300
+decomposed 1f24 03b7 0313 0301
+decomposed 1f25 03b7 0314 0301
+decomposed 1f26 03b7 0313 0342
+decomposed 1f27 03b7 0314 0342
+decomposed 1f30 03b9 0313
+decomposed 1f31 03b9 0314
+decomposed 1f32 03b9 0313 0300
+decomposed 1f33 03b9 0314 0300
+decomposed 1f34 03b9 0313 0301
+decomposed 1f35 03b9 0314 0301
+decomposed 1f36 03b9 0313 0342
+decomposed 1f37 03b9 0314 0342
+decomposed 1f40 03bf 0313
+decomposed 1f41 03bf 0314
+decomposed 1f42 03bf 0313 0300
+decomposed 1f43 03bf 0314 0300
+decomposed 1f44 03bf 0313 0301
+decomposed 1f45 03bf 0314 0301
+decomposed 1f50 03c5 0313
+decomposed 1f51 03c5 0314
+decomposed 1f52 03c5 0313 0300
+decomposed 1f53 03c5 0314 0300
+decomposed 1f54 03c5 0313 0301
+decomposed 1f55 03c5 0314 0301
+decomposed 1f56 03c5 0313 0342
+decomposed 1f57 03c5 0314 0342
+decomposed 1f60 03c9 0313
+decomposed 1f61 03c9 0314
+decomposed 1f62 03c9 0313 0300
+decomposed 1f63 03c9 0314 0300
+decomposed 1f64 03c9 0313 0301
+decomposed 1f65 03c9 0314 0301
+decomposed 1f66 03c9 0313 0342
+decomposed 1f67 03c9 0314 0342
+decomposed 1f70 03b1 0300
+decomposed 1f72 03b5 0300
+decomposed 1f74 03b7 0300
+decomposed 1f76 03b9 0300
+decomposed 1f78 03bf 0300
+decomposed 1f7a 03c5 0300
+decomposed 1f7c 03c9 0300
+decomposed 1f80 03b1 0313 0345
+decomposed 1f81 03b1 0314 0345
+decomposed 1f82 03b1 0313 0300 0345
+decomposed 1f83 03b1 0314 0300 0345
+decomposed 1f84 03b1 0313 0301 0345
+decomposed 1f85 03b1 0314 0301 0345
+decomposed 1f86 03b1 0313 0342 0345
+decomposed 1f87 03b1 0314 0342 0345
+decomposed 1f90 03b7 0313 0345
+decomposed 1f91 03b7 0314 0345
+decomposed 1f92 03b7 0313 0300 0345
+decomposed 1f93 03b7 0314 0300 0345
+decomposed 1f94 03b7 0313 0301 0345
+decomposed 1f95 03b7 0314 0301 0345
+decomposed 1f96 03b7 0313 0342 0345
+decomposed 1f97 03b7 0314 0342 0345
+decomposed 1fa0 03c9 0313 0345
+decomposed 1fa1 03c9 0314 0345
+decomposed 1fa2 03c9 0313 0300 0345
+decomposed 1fa3 03c9 0314 0300 0345
+decomposed 1fa4 03c9 0313 0301 0345
+decomposed 1fa5 03c9 0314 0301 0345
+decomposed 1fa6 03c9 0313 0342 0345
+decomposed 1fa7 03c9 0314 0342 0345
+decomposed 1fb0 03b1 0306
+decomposed 1fb1 03b1 0304
+decomposed 1fb2 03b1 0300 0345
+decomposed 1fb3 03b1 0345
+decomposed 1fb4 03b1 0301 0345
+decomposed 1fb6 03b1 0342
+decomposed 1fb7 03b1 0342 0345
+decomposed 1fc1 00a8 0342
+decomposed 1fc2 03b7 0300 0345
+decomposed 1fc3 03b7 0345
+decomposed 1fc4 03b7 0301 0345
+decomposed 1fc6 03b7 0342
+decomposed 1fc7 03b7 0342 0345
+decomposed 1fcd 1fbf 0300
+decomposed 1fce 1fbf 0301
+decomposed 1fcf 1fbf 0342
+decomposed 1fd0 03b9 0306
+decomposed 1fd1 03b9 0304
+decomposed 1fd2 03b9 0308 0300
+decomposed 1fd6 03b9 0342
+decomposed 1fd7 03b9 0308 0342
+decomposed 1fdd 1ffe 0300
+decomposed 1fde 1ffe 0301
+decomposed 1fdf 1ffe 0342
+decomposed 1fe0 03c5 0306
+decomposed 1fe1 03c5 0304
+decomposed 1fe2 03c5 0308 0300
+decomposed 1fe4 03c1 0313
+decomposed 1fe5 03c1 0314
+decomposed 1fe6 03c5 0342
+decomposed 1fe7 03c5 0308 0342
+decomposed 1fed 00a8 0300
+decomposed 1ff2 03c9 0300 0345
+decomposed 1ff3 03c9 0345
+decomposed 1ff4 03c9 0301 0345
+decomposed 1ff6 03c9 0342
+decomposed 1ff7 03c9 0342 0345
+decomposed 304c 304b 3099
+decomposed 304e 304d 3099
+decomposed 3050 304f 3099
+decomposed 3052 3051 3099
+decomposed 3054 3053 3099
+decomposed 3056 3055 3099
+decomposed 3058 3057 3099
+decomposed 305a 3059 3099
+decomposed 305c 305b 3099
+decomposed 305e 305d 3099
+decomposed 3060 305f 3099
+decomposed 3062 3061 3099
+decomposed 3065 3064 3099
+decomposed 3067 3066 3099
+decomposed 3069 3068 3099
+decomposed 3070 306f 3099
+decomposed 3071 306f 309a
+decomposed 3073 3072 3099
+decomposed 3074 3072 309a
+decomposed 3076 3075 3099
+decomposed 3077 3075 309a
+decomposed 3079 3078 3099
+decomposed 307a 3078 309a
+decomposed 307c 307b 3099
+decomposed 307d 307b 309a
+decomposed 3094 3046 3099
+decomposed 309e 309d 3099
+decomposed 30ac 30ab 3099
+decomposed 30ae 30ad 3099
+decomposed 30b0 30af 3099
+decomposed 30b2 30b1 3099
+decomposed 30b4 30b3 3099
+decomposed 30b6 30b5 3099
+decomposed 30b8 30b7 3099
+decomposed 30ba 30b9 3099
+decomposed 30bc 30bb 3099
+decomposed 30be 30bd 3099
+decomposed 30c0 30bf 3099
+decomposed 30c2 30c1 3099
+decomposed 30c5 30c4 3099
+decomposed 30c7 30c6 3099
+decomposed 30c9 30c8 3099
+decomposed 30d0 30cf 3099
+decomposed 30d1 30cf 309a
+decomposed 30d3 30d2 3099
+decomposed 30d4 30d2 309a
+decomposed 30d6 30d5 3099
+decomposed 30d7 30d5 309a
+decomposed 30d9 30d8 3099
+decomposed 30da 30d8 309a
+decomposed 30dc 30db 3099
+decomposed 30dd 30db 309a
+decomposed 30f4 30a6 3099
+decomposed 30f7 30ef 3099
+decomposed 30f8 30f0 3099
+decomposed 30f9 30f1 3099
+decomposed 30fa 30f2 3099
+decomposed 30fe 30fd 3099
+decomposed ac5a 1100 1164 11ad
+decomposed ad2d 1100 116b 11bc
+decomposed ae00 1100 1173 11af
+decomposed aed3 1101 1165 11be
+decomposed afa6 1101 116d 11b1
+decomposed b079 1101 1174 11c0
+decomposed b14c 1102 1167 11b3
+decomposed b21f 1102 116e 11c2
+decomposed b2f2 1103 1161 11b5
+decomposed b3c5 1103 1169 11a8
+decomposed b498 1103 1170 11b7
+decomposed b56b 1104 1163 11aa
+decomposed b63e 1104 116a 11b9
+decomposed b711 1104 1172 11ac
+decomposed b7e4 1105 1164 11bb
+decomposed b8b7 1105 116c 11ae
+decomposed b98a 1105 1173 11bd
+decomposed ba5d 1106 1166 11b0
+decomposed bb30 1106 116d 11bf
+decomposed bc03 1106 1175 11b2
+decomposed bcd6 1107 1167 11c1
+decomposed bda9 1107 116f 11b4
+decomposed be7c 1108 1162
+decomposed bf4f 1108 1169 11b6
+decomposed c022 1108 1171 11a9
+decomposed c0f5 1109 1163 11b8
+decomposed c1c8 1109 116b 11ab
+decomposed c29b 1109 1172 11ba
+decomposed c36e 110a 1165 11ad
+decomposed c441 110a 116c 11bc
+decomposed c514 110a 1174 11af
+decomposed c5e7 110b 1166 11be
+decomposed c6ba 110b 116e 11b1
+decomposed c78d 110b 1175 11c0
+decomposed c860 110c 1168 11b3
+decomposed c933 110c 116f 11c2
+decomposed ca06 110d 1162 11b5
+decomposed cad9 110d 116a 11a8
+decomposed cbac 110d 1171 11b7
+decomposed cc7f 110e 1164 11aa
+decomposed cd52 110e 116b 11b9
+decomposed ce25 110e 1173 11ac
+decomposed cef8 110f 1165 11bb
+decomposed cfcb 110f 116d 11ae
+decomposed d09e 110f 1174 11bd
+decomposed d171 1110 1167 11b0
+decomposed d244 1110 116e 11bf
+decomposed d317 1111 1161 11b2
+decomposed d3ea 1111 1168 11c1
+decomposed d4bd 1111 1170 11b4
+decomposed d590 1112 1163
+decomposed d663 1112 116a 11b6
+decomposed d736 1112 1172 11a9
+decomposed 0340 0300
+decomposed 0341 0301
+decomposed 0343 0313
+decomposed 0374 02b9
+decomposed 037e 003b
+decomposed 0387 00b7
+decomposed 1fbe 03b9
+decomposed 1fef 0060
+decomposed 1ffd 00b4

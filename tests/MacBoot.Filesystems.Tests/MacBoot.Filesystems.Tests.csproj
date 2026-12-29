@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- Independent readers, to check that other software agrees with what MacBoot writes. -->
+    <PackageReference Include="LTRData.DiscUtils.Fat" />
+    <PackageReference Include="LTRData.DiscUtils.HfsPlus" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../MacBoot.Core/MacBoot.Core.csproj" />
+  </ItemGroup>
+</Project>
