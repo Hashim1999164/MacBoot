@@ -149,7 +149,7 @@ public sealed class ConnectedDrives
             using var handle = _api.Open(volume, DeviceAccess.Query);
             return DiskQuestions.DisksOf(handle);
         }
-        catch (Win32Exception error) when (WindowsError.MeansGone(error))
+        catch (Win32Exception error) when (WindowsError.IsGone(error))
         {
             // It disappeared after Windows had listed it.
             return [];

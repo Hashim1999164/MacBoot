@@ -250,6 +250,8 @@ public class HeldDriveTests
 
     [Theory]
     [InlineData(5, null, null)]
+    [InlineData(21, null, null)]
+    [InlineData(1112, null, null)]
     [InlineData(null, 1117, 1117)]
     [InlineData(null, 1, 5)]
     [InlineData(null, 5, 1)]
