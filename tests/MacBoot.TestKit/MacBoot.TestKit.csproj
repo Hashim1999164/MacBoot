@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/MacBoot.Core/MacBoot.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MacBoot.Packages.Tests" />
+    <InternalsVisibleTo Include="MacBoot.Storage.Tests" />
+    <InternalsVisibleTo Include="MacBoot.Installer.Tests" />
+  </ItemGroup>
+</Project>

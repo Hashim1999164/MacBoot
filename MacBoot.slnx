@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MacBoot.Core/MacBoot.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MacBoot.Core.Tests/MacBoot.Core.Tests.csproj" />
+    <Project Path="tests/MacBoot.TestKit/MacBoot.TestKit.csproj" />
+  </Folder>
+</Solution>
