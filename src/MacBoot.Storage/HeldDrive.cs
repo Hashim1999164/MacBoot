@@ -91,7 +91,7 @@ public sealed class HeldDrive : IDisposable
 
             // Windows refuses writes to any part of a disk that belongs to a volume in use. Another volume can turn up
             // while the first ones are being locked, so this goes on until there are no new ones.
-            while (_drives.VolumesOn(number).FirstOrDefault(volume => !volumes.ContainsKey(volume)) is { } volume)
+            while (_drives.VolumesOn(number, volumes.Keys).FirstOrDefault() is { } volume)
             {
                 volumes.Add(volume, Lock(volume, cancel));
             }

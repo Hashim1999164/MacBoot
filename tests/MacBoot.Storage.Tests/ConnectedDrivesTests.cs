@@ -202,9 +202,22 @@ public class ConnectedDrivesTests
     public void A_disk_that_Windows_uses_but_cannot_place_makes_every_drive_unusable()
     {
         var stick = _windows.PlugIn();
-        _windows.Volumes[1].HidesExtents = true;
         _windows.Volumes[1].DeviceType = 2;
         Assert.Equal(DriveVerdict.Unknown, Judge(stick));
+
+        // Neither question means anything to a RAM disk. An installer on one could still come from a file on the stick.
+        _windows.Volumes[1].DeviceType = 7;
+        (_windows.Volumes[1].Refusals[0x560000], _windows.Volumes[1].Refusals[0x2D1080]) = (1, 1);
+        Assert.Equal(DriveVerdict.Unknown, Judge(stick));
+    }
+
+    [Fact]
+    public void A_volume_that_does_not_answer_does_not_hide_the_drives_from_the_user()
+    {
+        // The window may not be allowed to ask every volume. The process that writes is, and it needs all the answers.
+        var stick = _windows.PlugIn();
+        _windows.Volumes.Add(new FakeVolume("X:", stick) { OpenError = 5 });
+        Assert.Equal(DriveVerdict.Usable, Judge(stick));
     }
 
     [Fact]
@@ -220,7 +233,7 @@ public class ConnectedDrivesTests
     public void Volumes_are_also_found_by_the_second_way_of_asking()
     {
         var stick = _windows.PlugIn();
-        _windows.Volumes.Single(volume => volume.Letter == "E:").HidesExtents = true;
+        _windows.Volumes.Single(volume => volume.Letter == "E:").Refusals[0x560000] = 1;
         Assert.Single(Drives.Scan().Single(drive => drive.DevicePath == stick.Path).Volumes!);
     }
 

@@ -111,7 +111,7 @@ export DOTNET_TieredCompilation=0 DOTNET_gcConcurrent=0 DOTNET_GCgen0size=0x2000
 | Reading and writing whole sectors past 4 GB, in a file | Listing disks: Device Manager error 46, "no such registry key" |
 | Error codes, paths, the volume of a file | Finding out which disk the PC started from |
 | Starting and stopping to watch for drives | Asking for administrator rights: Wine doesn't ask |
-| Starting the second process, the pipe and who may open it, request and answer | |
+| Starting the second process, the pipe with its rights, request and answer | Refusing a program without administrator rights: under Wine, every program has them |
 
 So these have never run on anything real: what Windows says about real disks, locking volumes, writing to a drive, ejecting, and Windows's question about administrator rights.
 
@@ -126,6 +126,8 @@ Everything on the drive is lost. Use one that holds nothing you need, and unplug
 5. With a card reader and two cards of the same size: swap the cards while MacBoot checks the installer, and in another run while it writes. MacBoot has to stop, and the second card has to be untouched.
 6. With two sticks of the same model: swap them while Windows asks for permission, and in another run while MacBoot checks the installer. MacBoot has to say that this isn't the drive that was confirmed.
 7. Let MacBoot check an installer for several minutes with a stick that Windows puts to sleep in the meantime. If MacBoot then says that the drive was swapped, that's a false alarm, and it has to be fixed.
+8. Try a stick that's locked with BitLocker To Go. MacBoot may refuse it, but the message has to help.
+9. On a laptop on battery, start writing and don't touch it for longer than the time after which it goes to sleep. Whatever happens, MacBoot must not say that the drive is finished when it isn't.
 
 ## Testing on a real Mac
 

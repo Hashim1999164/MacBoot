@@ -11,6 +11,10 @@ public static class SleepGuard
     /// <summary>
     /// Lasts until the calling thread ends. The screen may still turn off. Source:
     /// https://learn.microsoft.com/windows/win32/api/winbase/nf-winbase-setthreadexecutionstate
+    /// It doesn't always help on battery. PCs with Modern Standby end requests like this five minutes after the time at which
+    /// they would have gone to sleep: https://learn.microsoft.com/windows/win32/api/winbase/nf-winbase-powersetrequest
+    /// Nobody can keep the user from closing the lid either. The writing then goes on after waking up, or stops with a
+    /// message if the drive was reset meanwhile.
     /// </summary>
     [SupportedOSPlatform("windows10.0")]
     public static void StayAwake()

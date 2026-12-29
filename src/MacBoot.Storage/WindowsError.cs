@@ -31,9 +31,13 @@ internal static class WindowsError
     /// </summary>
     public static MacBootException Explain(Win32Exception error, Problem otherwise) => new(error.NativeErrorCode switch
     {
-        FileNotFound or PathNotFound or NotReady or DeviceNotExist or NoSuchDevice or FileInvalid or NoMedia or DeviceNotConnected or DeviceRemoved => Problems.DriveGone,
+        _ when MeansGone(error) => Problems.DriveGone,
         WriteProtected => Problems.DriveWriteProtected,
         AccessDenied => Problems.DriveBlocked,
         _ => otherwise,
     }, error);
+
+    /// <summary>Whether the device isn't there any more, or has nothing in it.</summary>
+    public static bool MeansGone(Win32Exception error) =>
+        error.NativeErrorCode is FileNotFound or PathNotFound or NotReady or DeviceNotExist or NoSuchDevice or FileInvalid or NoMedia or DeviceNotConnected or DeviceRemoved;
 }

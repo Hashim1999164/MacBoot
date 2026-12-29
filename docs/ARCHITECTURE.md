@@ -48,7 +48,7 @@ There are several independent layers, because this is the mistake that must not 
 3. **`HeldDrive`** keeps a drive from being swapped unnoticed. MacBoot takes hold of the drive before it asks the user to confirm it, and the question shows what was read after that. Windows drops the hold when the drive is unplugged, so another drive in the same port is noticed, even one with the same name, size and serial number.
 4. `HeldDrive` is also the only way to open a disk for writing. It looks the drive up again, judges it again, and compares its device path, serial number, model and size again, the last time through the very handle it's going to write with.
 5. **The card in a card reader** can be swapped while the hold lasts, because path, name and serial number belong to the reader. But the reader reports it, and Windows counts these reports. MacBoot compares the count before every single write. A loose connection raises the count too. Then MacBoot stops without need, which does no harm.
-6. **Locks:** every volume on the drive is locked first. Windows refuses the lock while any file on it is open, and MacBoot never forces it.
+6. **Locks:** every volume on the drive is locked first. Windows refuses the lock while any file on it is open, and MacBoot never forces it. If any volume of the PC doesn't say which disk it's on, nothing is erased, because it could be on this one. Only DVD drives and volumes that other programs make up, like RAM disks, are known not to be.
 
 ## The process with administrator rights
 
@@ -81,7 +81,7 @@ window                                            worker (administrator)
 - If the window disappears, the worker stops. If the worker disappears or says something that makes no sense, the window says so. None of this ever turns into "finished".
 - The request goes through the pipe because Windows limits the length of a command line for programs started this way.
 
-The worker also keeps the PC from going to sleep. This is all in `Worker.cs`, `WorkerClient.cs`, `InstallerRequest.cs` and `InstallerJob.cs`.
+The worker also asks Windows not to go to sleep. On battery, some laptops do so anyway, so the window should ask the user to plug in the charger. This is all in `Worker.cs`, `WorkerClient.cs`, `InstallerRequest.cs` and `InstallerJob.cs`.
 
 ## Files from strangers
 

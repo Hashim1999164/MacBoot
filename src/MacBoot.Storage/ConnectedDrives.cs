@@ -48,7 +48,7 @@ public sealed class ConnectedDrives
         {
             var paths = _api.PathsInUse().Concat(installer is null ? [] : [installer]);
             var volumes = AskAll(paths, _api.VolumeOf, _ => throw new Win32Exception(WindowsError.Timeout)).OfType<string>().Append(_api.StartupVolume()).Distinct();
-            return AskAll(volumes, DisksOf, _ => null).SelectMany(disks => disks ?? throw new Win32Exception(WindowsError.NotSupported)).ToHashSet();
+            return AskAll(volumes, DisksOf, _ => null).SelectMany(disks => disks is { Count: > 0 } ? disks : throw new Win32Exception(WindowsError.NotSupported)).ToHashSet();
         }
         catch (Win32Exception error)
         {
@@ -80,7 +80,17 @@ public sealed class ConnectedDrives
         }
     }
 
-    internal IReadOnlyList<string> VolumesOn(uint disk) => [.. VolumesByDisk()[disk]];
+    /// <summary>
+    /// The volumes on a disk, without the <paramref name="locked"/> ones: Windows may not let anybody look at those. Fails
+    /// when a volume doesn't say where it is, because it could be on this disk. Needs administrator rights to be reliable.
+    /// </summary>
+    internal IReadOnlyList<string> VolumesOn(uint disk, IReadOnlyCollection<string> locked)
+    {
+        var volumes = AskVolumes(_api.ListVolumes().Except(locked));
+        return volumes.All(answer => answer.Disks is not null)
+            ? [.. volumes.Where(answer => answer.Disks!.Contains(disk)).Select(answer => answer.Volume)]
+            : throw new MacBootException(Problems.DrivesUnknown);
+    }
 
     private DriveFacts Describe(string path, ILookup<uint, string> volumes)
     {
@@ -99,10 +109,17 @@ public sealed class ConnectedDrives
         }
     }
 
+    /// <summary>
+    /// For showing drives. A volume that doesn't answer is left out here, because a program without administrator rights may
+    /// not be allowed to ask every volume, and then the user would never see a drive.
+    /// </summary>
     private ILookup<uint, string> VolumesByDisk() =>
-        (from answer in AskAll(_api.ListVolumes(), volume => (Volume: volume, Disks: DisksOf(volume)), volume => (volume, null))
+        (from answer in AskVolumes(_api.ListVolumes())
          from disk in answer.Disks ?? []
          select (Disk: disk, answer.Volume)).ToLookup(pair => pair.Disk, pair => pair.Volume);
+
+    private (string Volume, IReadOnlyList<uint>? Disks)[] AskVolumes(IEnumerable<string> volumes) =>
+        AskAll(volumes, volume => (volume, DisksOf(volume)), volume => (volume, null));
 
     /// <summary>
     /// Asks many devices at once and keeps the order. A failing one can take minutes to answer. It's given up on after a
@@ -131,6 +148,11 @@ public sealed class ConnectedDrives
         {
             using var handle = _api.Open(volume, DeviceAccess.Query);
             return DiskQuestions.DisksOf(handle);
+        }
+        catch (Win32Exception error) when (WindowsError.MeansGone(error))
+        {
+            // It disappeared after Windows had listed it.
+            return [];
         }
         catch (Win32Exception error)
         {

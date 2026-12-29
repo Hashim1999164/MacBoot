@@ -67,7 +67,14 @@ internal sealed class FakeVolume(string letter, params FakeDisk[] disks)
     /// <summary>How many more times locking fails because something on the volume is open.</summary>
     public int BusyFor { get; set; }
 
-    public bool HidesExtents { get; set; }
+    /// <summary>Error codes for questions this volume doesn't answer.</summary>
+    public Dictionary<uint, int> Refusals { get; } = [];
+
+    /// <summary>The error when somebody only wants to ask it something.</summary>
+    public int? OpenError { get; set; }
+
+    /// <summary>Called before each answer. Tests use it to keep others waiting.</summary>
+    public Action? BeforeAnswer { get; set; }
 
     /// <summary>7 is a disk, 2 a CD or DVD drive.</summary>
     public uint DeviceType { get; set; } = 7;
@@ -154,6 +161,11 @@ internal sealed class FakeWindows : IDiskApi
             if (volume.LockedBy is not null)
             {
                 throw new Win32Exception(5);
+            }
+
+            if (volume.OpenError is { } error && access == DeviceAccess.Query)
+            {
+                throw new Win32Exception(error);
             }
 
             return new VolumeHandle(this, volume, access);
@@ -345,9 +357,15 @@ internal sealed class FakeWindows : IDiskApi
     {
         public byte[] Ask(uint code, ReadOnlySpan<byte> question, int maxAnswer)
         {
+            volume.BeforeAnswer?.Invoke();
+            if (volume.Refusals.TryGetValue(code, out var error))
+            {
+                throw new Win32Exception(error);
+            }
+
             switch (code)
             {
-                case Extents when volume.HidesExtents || volume.DeviceType != 7:
+                case Extents when volume.DeviceType != 7:
                     throw new Win32Exception(1);
                 case Extents:
                     var extents = new byte[8 + (24 * volume.Disks.Length)];

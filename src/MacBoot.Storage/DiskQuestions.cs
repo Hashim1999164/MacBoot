@@ -44,7 +44,7 @@ internal static class DiskQuestions
     }
 
     public static uint? NumberOf(IDeviceHandle device) =>
-        Ask("number", () => new Answer<uint>(ParseDeviceNumber(device.Ask(PInvoke.IOCTL_STORAGE_GET_DEVICE_NUMBER, maxAnswer: Marshal.SizeOf<STORAGE_DEVICE_NUMBER>()))))?.Value;
+        Ask("number", () => AskNumber(device) is { DeviceType: DiskDevice } number ? new Answer<uint>(number.DeviceNumber) : throw new InvalidDataException("This isn't a disk."))?.Value;
 
     /// <summary>
     /// A count that goes up whenever the device reports that something else may be in it now: another card, but also a loose
@@ -55,17 +55,36 @@ internal static class DiskQuestions
     public static uint? MediaChangesOf(IDeviceHandle disk) =>
         Ask("media changes", () => new Answer<uint>(Read<uint>(disk.Ask(PInvoke.IOCTL_STORAGE_CHECK_VERIFY2, maxAnswer: sizeof(uint)))))?.Value;
 
-    /// <summary>The disks a volume is stored on. Usually one, but Windows can spread a volume over several.</summary>
+    /// <summary>
+    /// The disks a volume is stored on. Usually one, but Windows can spread a volume over several. None for a DVD drive, and
+    /// for a volume that another program makes up, like a RAM disk. Null when it can't be found out.
+    /// </summary>
     public static IReadOnlyList<uint>? DisksOf(IDeviceHandle volume)
     {
         const int MostDisks = 64;
-        if (Ask("extents", () => ParseExtents(volume.Ask(PInvoke.IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS, maxAnswer: ExtentsStart + (MostDisks * Marshal.SizeOf<DISK_EXTENT>())))) is { } disks)
+        try
         {
-            return disks;
+            return ParseExtents(volume.Ask(PInvoke.IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS, maxAnswer: ExtentsStart + (MostDisks * Marshal.SizeOf<DISK_EXTENT>())));
         }
+        catch (Exception first) when (IsNoAnswer(first))
+        {
+            try
+            {
+                // Rufus found that some external drives don't answer that question, but do answer this one.
+                var number = AskNumber(volume);
+                return number.DeviceType == DiskDevice ? [number.DeviceNumber] : [];
+            }
+            catch (Exception second) when (IsNoAnswer(second))
+            {
+                if (IsUnknownQuestion(first) && IsUnknownQuestion(second))
+                {
+                    return [];
+                }
 
-        // Rufus found that some external drives don't answer that question, but do answer this one.
-        return NumberOf(volume) is { } number ? [number] : null;
+                Log.Write($"A volume didn't tell which disk it's on: {Reason(first)}, {Reason(second)}");
+                return null;
+            }
+        }
     }
 
     private static int ExtentsStart => (int)Marshal.OffsetOf<VOLUME_DISK_EXTENTS>(nameof(VOLUME_DISK_EXTENTS.Extents));
@@ -94,11 +113,8 @@ internal static class DiskQuestions
         return new Geometry(geometry.DiskSize, checked((int)geometry.Geometry.BytesPerSector));
     }
 
-    private static uint ParseDeviceNumber(byte[] answer)
-    {
-        var number = Read<STORAGE_DEVICE_NUMBER>(answer);
-        return number.DeviceType == DiskDevice ? number.DeviceNumber : throw new InvalidDataException("This isn't a disk.");
-    }
+    private static STORAGE_DEVICE_NUMBER AskNumber(IDeviceHandle device) =>
+        Read<STORAGE_DEVICE_NUMBER>(device.Ask(PInvoke.IOCTL_STORAGE_GET_DEVICE_NUMBER, maxAnswer: Marshal.SizeOf<STORAGE_DEVICE_NUMBER>()));
 
     private static uint[] ParseExtents(byte[] answer)
     {
@@ -159,13 +175,18 @@ internal static class DiskQuestions
         {
             return question();
         }
-        catch (Exception error) when (error is Win32Exception or InvalidDataException or OverflowException)
+        catch (Exception error) when (IsNoAnswer(error))
         {
-            var reason = error is Win32Exception windows ? $"Windows error {windows.NativeErrorCode}" : error.Message;
-            Log.Write($"A disk or volume didn't tell its {fact}: {reason}");
+            Log.Write($"A disk didn't tell its {fact}: {Reason(error)}");
             return null;
         }
     }
+
+    private static bool IsNoAnswer(Exception error) => error is Win32Exception or InvalidDataException or OverflowException;
+
+    private static bool IsUnknownQuestion(Exception error) => error is Win32Exception { NativeErrorCode: WindowsError.InvalidFunction or WindowsError.NotSupported };
+
+    private static string Reason(Exception error) => error is Win32Exception windows ? $"Windows error {windows.NativeErrorCode}" : error.Message;
 
     private sealed record Answer<T>(T Value);
 

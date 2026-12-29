@@ -248,6 +248,55 @@ public class HeldDriveTests
         drive.Write(0, new byte[512]);
     }
 
+    [Theory]
+    [InlineData(5, null, null)]
+    [InlineData(null, 1117, 1117)]
+    [InlineData(null, 1, 5)]
+    [InlineData(null, 5, 1)]
+    public void A_volume_that_does_not_say_where_it_is_stops_everything(int? open, int? extents, int? number)
+    {
+        // It could be on this very drive, with a file open that somebody still needs.
+        var stick = _windows.PlugIn();
+        var volume = new FakeVolume("X:", stick) { OpenError = open };
+        if (extents is not null && number is not null)
+        {
+            (volume.Refusals[0x560000], volume.Refusals[0x2D1080]) = (extents.Value, number.Value);
+        }
+
+        _windows.Volumes.Add(volume);
+        using var hold = Hold(stick.Identity);
+        Assert.Equal("drives-unknown", Refusal(() => hold.OpenForErasing(default)));
+        Assert.Equal(["open disk 2 alone", "close disk 2"], _windows.History);
+    }
+
+    [Fact]
+    public void A_volume_that_never_answers_stops_everything()
+    {
+        var stick = _windows.PlugIn();
+        using var end = new ManualResetEventSlim();
+        _windows.Volumes.Add(new FakeVolume("X:", stick) { BeforeAnswer = end.Wait });
+        using var hold = new ConnectedDrives(_windows) { Patience = TimeSpan.FromMilliseconds(200) }.Hold(stick.Identity, Installer);
+        var refusal = Refusal(() => hold.OpenForErasing(default));
+        end.Set();
+        Assert.Equal("drives-unknown", refusal);
+        Assert.Equal(["open disk 2 alone", "close disk 2"], _windows.History);
+    }
+
+    [Fact]
+    public void Volumes_that_cannot_be_on_the_drive_do_not_matter()
+    {
+        // A DVD drive, whose numbers have nothing to do with those of disks. A RAM disk, to which neither question means
+        // anything. And a volume that was there a moment ago.
+        var stick = _windows.PlugIn();
+        _windows.Volumes.Add(new FakeVolume("D:", new FakeDisk(2)) { DeviceType = 2 });
+        _windows.Volumes.Add(new FakeVolume("R:") { Refusals = { [0x560000] = 1, [0x2D1080] = 1 } });
+        _windows.Volumes.Add(new FakeVolume("G:") { OpenError = 2 });
+        using var hold = Hold(stick.Identity);
+        using var drive = hold.OpenForErasing(default);
+        drive.Write(0, new byte[512]);
+        Assert.Equal(["lock E:"], _windows.History.Where(step => step.StartsWith("lock", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public void A_service_that_shares_the_drive_does_not_stop_the_writing()
     {
