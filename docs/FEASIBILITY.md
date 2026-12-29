@@ -58,7 +58,7 @@ The strongest evidence for this layout comes from Apple: the package holds a set
 | Format | Where it's used | Handled |
 | --- | --- | --- |
 | XAR, with Apple's signature | the `.pkg` file itself | yes |
-| Disk image (UDIF) in the same file | the last bytes of the `.pkg` describe it, so one file is both things | yes |
+| Disk image (UDIF) in the same file | one signed part of the `.pkg` is a complete image, and the last bytes of the file repeat its description, so one file is both things | yes |
 | HFS+ | the volume inside that image | yes |
 | ZIP64 | the archive with macOS in it, 11 to 17 GB | yes, with .NET's own reader |
 | gzip or pbzx (XZ, LZMA2), then cpio | the installer app | yes |

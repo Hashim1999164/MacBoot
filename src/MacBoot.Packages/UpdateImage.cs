@@ -15,10 +15,9 @@ internal sealed class UpdateImage
     private const int MaxIndexSize = 32 << 20;
     private readonly ByteSource _archive;
 
-    public UpdateImage(ByteSource package)
+    public UpdateImage(ByteSource image)
     {
-        // The package is also a valid disk image: its last bytes describe the image inside it. Macs open it that way.
-        var disk = new UdifImage(package);
+        var disk = new UdifImage(image);
         var partition = GuidPartitionTable.Read(disk).Partitions.FirstOrDefault(candidate => candidate.Type == PartitionTypes.AppleHfsPlus)
             ?? throw new InvalidDataException("The disk image inside the package has no Mac partition.");
         var volume = new HfsPlusVolume(disk.Slice(partition.FirstSector * 512, partition.SectorCount * 512));

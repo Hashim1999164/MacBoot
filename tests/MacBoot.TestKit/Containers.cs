@@ -73,7 +73,8 @@ internal static class Containers
         {
             foreach (var (name, data) in files)
             {
-                using var entry = zip.CreateEntry(name, name.EndsWith(".dmg", StringComparison.Ordinal) ? CompressionLevel.NoCompression : CompressionLevel.Optimal).Open();
+                var stored = name.EndsWith(".dmg", StringComparison.Ordinal) || name.EndsWith(".efi", StringComparison.Ordinal);
+                using var entry = zip.CreateEntry(name, stored ? CompressionLevel.NoCompression : CompressionLevel.Optimal).Open();
                 entry.Write(data);
             }
         }

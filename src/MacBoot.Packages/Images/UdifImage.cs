@@ -12,6 +12,8 @@ public sealed class UdifImage : ByteSource
 {
     private const int SectorSize = 512;
     private const int TrailerSize = 512;
+    private const int DataPosition = 24;
+    private const int ListPosition = 216;
     private const int TableHeaderSize = 204;
     private const int RunSize = 40;
     private const int MaxPropertyList = 64 << 20;
@@ -32,8 +34,8 @@ public sealed class UdifImage : ByteSource
             throw new InvalidDataException("This isn't a disk image.");
         }
 
-        var dataStart = ReadOffset(trailer.AsSpan(24));
-        var listStart = ReadOffset(trailer.AsSpan(216));
+        var dataStart = ReadOffset(trailer.AsSpan(DataPosition));
+        var listStart = ReadOffset(trailer.AsSpan(ListPosition));
         var listLength = ReadOffset(trailer.AsSpan(224));
         Length = Sectors(trailer.AsSpan(492));
         if (listLength > MaxPropertyList)
@@ -57,6 +59,22 @@ public sealed class UdifImage : ByteSource
     }
 
     public override long Length { get; }
+
+    /// <summary>
+    /// An image can sit inside a larger file that's an image as well. Whoever opens the larger one goes by its last bytes.
+    /// This tells whether those lead to the image at <paramref name="start"/>, described exactly as at its own end.
+    /// </summary>
+    public static bool IsWhatTheEndDescribes(ByteSource file, ByteSource image, long start)
+    {
+        var expected = image.ReadBytes(image.Length - TrailerSize, TrailerSize);
+        foreach (var position in (ReadOnlySpan<int>)[DataPosition, ListPosition])
+        {
+            var field = expected.AsSpan(position);
+            BinaryPrimitives.WriteUInt64BigEndian(field, BinaryPrimitives.ReadUInt64BigEndian(field) + (ulong)start);
+        }
+
+        return file.ReadBytes(file.Length - TrailerSize, TrailerSize).AsSpan().SequenceEqual(expected);
+    }
 
     protected override void ReadCore(long offset, Span<byte> buffer)
     {

@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
@@ -65,6 +66,38 @@ public class MacInstallerPackageTests
             });
             Assert.True(error.Problem.Code is "damaged-package" or "untrusted-package" or "not-a-package", $"byte {at}: {error.Problem.Code}");
         }
+    }
+
+    [Fact]
+    public void An_image_that_somebody_added_behind_the_signed_package_is_refused()
+    {
+        // Not one signed byte is changed, so the signature and every checksum still match. But the end of the file is new,
+        // and that's what says where the disk image is.
+        var added = new SyntheticInstaller { Signer = new TestSigner("Nobody", "Nobody") };
+        added.Assets["AssetData/boot/Firmware/System/Library/CoreServices/bootbase.efi"] = "MZ, and not from Apple"u8.ToArray();
+        var tail = added.Build();
+        Assert.Equal("untrusted-package", Refusal(tail).Code);
+        foreach (var field in new[] { 24, 216 })
+        {
+            var position = tail.AsSpan(tail.Length - 512 + field);
+            BinaryPrimitives.WriteUInt64BigEndian(position, BinaryPrimitives.ReadUInt64BigEndian(position) + (ulong)Good.Length);
+        }
+
+        Assert.Equal("damaged-package", Refusal([.. Good, .. tail]).Code);
+    }
+
+    [Fact]
+    public void The_unsigned_end_of_the_file_has_to_agree_with_the_signed_description()
+    {
+        var changed = (byte[])Good.Clone();
+        for (var at = changed.Length - 512; at < changed.Length; at++)
+        {
+            changed[at] ^= 1;
+            Assert.Equal("damaged-package", Refusal(changed).Code);
+            changed[at] ^= 1;
+        }
+
+        Assert.Equal("damaged-package", Refusal(Good[..^512]).Code);
     }
 
     [Fact]

@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using MacBoot.Core;
 using MacBoot.Packages.Compression;
+using MacBoot.Packages.Images;
 using MacBoot.Packages.Xar;
 
 namespace MacBoot.Packages;
@@ -183,7 +184,22 @@ public sealed class MacInstallerPackage : IDisposable
             throw new MacBootException(Problems.UntrustedPackage);
         }
 
-        return new MacInstallerPackage(file, archive, new UpdateImage(file), appName, appSize);
+        return new MacInstallerPackage(file, archive, OpenImage(file, archive), appName, appSize);
+    }
+
+    /// <summary>
+    /// The signature covers the parts of the archive, and the disk image is one of them. So MacBoot goes by the description
+    /// at the end of that part. A Mac opens the whole package as a disk image and goes by the last bytes of the file, which
+    /// nothing covers. They have to say the same, or somebody has added something that Apple never signed.
+    /// </summary>
+    private static UpdateImage OpenImage(ByteSource file, XarArchive archive)
+    {
+        var member = archive.Members[ImageName];
+        var image = archive.OpenArchived(member);
+        var contents = new UpdateImage(image);
+        return UdifImage.IsWhatTheEndDescribes(file, image, archive.PositionOf(member))
+            ? contents
+            : throw new InvalidDataException("The end of the file doesn't describe the disk image that Apple signed.");
     }
 
     private static (string AppName, long AppSize) ReadDescription(XarArchive archive)

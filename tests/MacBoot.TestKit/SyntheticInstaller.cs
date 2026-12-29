@@ -112,11 +112,14 @@ public sealed class SyntheticInstaller
         };
         if (HasImage)
         {
-            members.Add(("SharedSupport.dmg", [.. disk, .. table], 0, false));
+            // The image ends with a description of itself, so the signature covers that too.
+            members.Add(("SharedSupport.dmg", [.. disk, .. table, .. Trailer(0, disk.Length, table.Length)], 0, false));
         }
 
+        // Apple repeats the description behind the signed archive, with positions in the whole file. That makes the whole
+        // package a disk image as well. In front of it sits an outdated copy, with positions that are a little off.
         var package = BuildXar(members, out var lastMember);
-        return HasImage ? [.. package, .. Trailer(lastMember, disk.Length, table.Length)] : package;
+        return HasImage ? [.. package, .. Trailer(lastMember + 8984, disk.Length, table.Length), .. Trailer(lastMember, disk.Length, table.Length)] : package;
     }
 
     private byte[] BuildXar(List<(string Name, byte[] Stored, long Size, bool Compressed)> members, out long lastMember)
@@ -227,7 +230,7 @@ public sealed class SyntheticInstaller
         Containers.WriteU64(runs, (ulong)storedLength);
     }
 
-    /// <summary>The last 512 bytes, which make the whole package a disk image as well.</summary>
+    /// <summary>The 512 bytes that describe a disk image and sit at its end.</summary>
     private byte[] Trailer(long diskStart, int diskSize, int tableSize)
     {
         var trailer = new byte[512];

@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Text;
 using DiscUtils.HfsPlus;
 using DiscUtils.Streams;
@@ -330,21 +331,26 @@ public class InstallerBuilderTests
         Assert.False(device.ReadBytes(0, 512).AsSpan().ContainsAnyExcept((byte)0));
     }
 
-    [Fact]
-    public void A_package_that_is_read_wrong_just_once_is_noticed()
+    [Theory]
+    [InlineData("InstallAssistant", 1)]
+    [InlineData("bootbase.efi", 1)]
+    [InlineData("bootbase.efi", 1 | (0xEDB88320UL << 1))]
+    public void A_package_that_is_read_wrong_just_once_is_noticed(string victim, ulong flip)
     {
-        // The copy of the package comes out right in this case, so only the file inside the app shows the mistake.
+        // The copy of the package comes out right in this case, so only the smaller file shows the mistake. The last pattern
+        // is the polynomial of CRC-32, the only checksum on the startup files. It changes the file, but not its CRC-32.
         var installer = new SyntheticInstaller();
+        var contents = installer.Assets.Select(asset => (Path: asset.Key, Data: asset.Value)).Concat(installer.Payload.Select(entry => (entry.Path, entry.Data)))
+            .First(file => file.Path.EndsWith('/' + victim, StringComparison.Ordinal)).Data;
         var bytes = installer.Build();
-        var program = installer.Payload.First(entry => entry.Path.EndsWith("/InstallAssistant", StringComparison.Ordinal)).Data;
         var file = new FlakyFile(bytes);
         using var package = SyntheticInstaller.Open(file);
         var builder = new InstallerBuilder(package);
         builder.Prepare(default);
-        file.WrongOnceAt = bytes.AsSpan().IndexOf(program.AsSpan(0, 16));
+        file.WrongOnce = (bytes.AsSpan().IndexOf(contents.AsSpan(0, 16)) + 100, flip);
         var device = new MemoryDevice(DriveSize);
         Assert.Equal("damaged-package", Assert.Throws<MacBootException>(() => builder.Write(device, default)).Problem.Code);
-        Assert.Null(file.WrongOnceAt);
+        Assert.Null(file.WrongOnce);
         Assert.False(device.ReadBytes(0, 512).AsSpan().ContainsAnyExcept((byte)0));
     }
 
@@ -418,20 +424,21 @@ public class InstallerBuilderTests
         return SparseStream.FromStream(region.OpenStream(), Ownership.Dispose);
     }
 
-    /// <summary>A file on a bad disk or a bad network: one byte is wrong the first time it's read.</summary>
+    /// <summary>A file on a bad disk or a bad network: a few bits are wrong the first time they're read.</summary>
     private sealed class FlakyFile(byte[] bytes) : ByteSource
     {
-        public long? WrongOnceAt { get; set; }
+        public (long At, ulong Flip)? WrongOnce { get; set; }
 
         public override long Length => bytes.Length;
 
         protected override void ReadCore(long offset, Span<byte> buffer)
         {
             bytes.AsSpan((int)offset, buffer.Length).CopyTo(buffer);
-            if (WrongOnceAt is { } wrong && wrong >= offset && wrong < offset + buffer.Length)
+            if (WrongOnce is { } wrong && wrong.At >= offset && wrong.At + 8 <= offset + buffer.Length)
             {
-                buffer[(int)(wrong - offset)] ^= 1;
-                WrongOnceAt = null;
+                var place = buffer[(int)(wrong.At - offset)..];
+                BinaryPrimitives.WriteUInt64LittleEndian(place, BinaryPrimitives.ReadUInt64LittleEndian(place) ^ wrong.Flip);
+                WrongOnce = null;
             }
         }
     }

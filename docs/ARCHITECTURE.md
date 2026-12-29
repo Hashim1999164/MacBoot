@@ -84,6 +84,8 @@ A package comes from the internet, so its contents are treated as hostile until 
 
 Apple's signature is checked by MacBoot itself, against Apple's root certificate only. Whatever certificates the PC trusts play no part, and nothing is looked up online. Expired certificates are accepted, because Apple's certificates for old installers have expired.
 
+Only bytes that the signature covers are ever used. In every package measured so far, 1,024 bytes at the end of the file aren't covered: they make the whole file open as a disk image on a Mac. MacBoot finds the image through the signed copy of that description, and refuses the package if the two don't say the same.
+
 ## Errors
 
 Every problem the user can meet is a `Problem` in `Core/Problems.cs`: what happened, why it may have happened, what to do. Technical details travel along as the inner exception and only show up in the log and under "details". A message only says "nothing was erased" if that's certain at that point.
