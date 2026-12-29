@@ -1,0 +1,93 @@
+# Architecture
+
+## The projects
+
+```text
+MacBoot.UI  (not built yet)
+   |
+   v
+MacBoot.Installer ------> MacBoot.Storage --------.
+   |        |                                     |
+   |        '-----------> MacBoot.Verification    |
+   v                              |               |
+MacBoot.Packages                  |               |
+   |                              |               |
+   v                              v               v
+MacBoot.Filesystems --------> MacBoot.Core <------'
+```
+
+| Project | What it does | What it must not do |
+| --- | --- | --- |
+| `Core` | Reading and writing bytes, checksums, property lists, messages for the user, and the decision which drives may be erased | know anything about Windows |
+| `Filesystems` | GUID partition table, FAT32, HFS+ | |
+| `Packages` | Recognises Apple's packages and opens everything inside them | write anything |
+| `Verification` | Reads a finished drive and compares it with what should be on it | trust the code that wrote it |
+| `Storage` | The only project that talks to disks. Windows only. | know what's being written |
+| `Installer` | Puts it all together: what goes on a drive, in which order, and the process with administrator rights | |
+
+Catalog and Downloader follow when there is code for them.
+
+## From package to drive
+
+`InstallerBuilder` works in three steps:
+
+1. **Prepare** reads the whole package and compares it with Apple's checksums. At the same time it goes through writing everything into a volume that keeps nothing. An installer that is damaged or has an unknown structure is found here, before anything is erased.
+2. **Write** erases the drive and writes the partitions. The partition table comes last, so an interrupted drive never looks finished.
+3. **Verify** reads the drive back, from the partition table down to every byte of every file, and compares it with the plan from step 1.
+
+Only when Verify returns is the drive called finished. It proves that the drive holds what it should. It doesn't prove that a Mac starts from it.
+
+Nothing is unpacked to the PC's disk. Files go from the package to the drive in one stream, so there are no temporary files to clean up, and memory use doesn't depend on the size of the package.
+
+## Keeping the wrong disk safe
+
+There are several independent layers, because this is the mistake that must not happen:
+
+1. **`DriveSafety.Judge`** in Core is the only place that says yes or no. It needs every fact about a drive. One missing fact is a no.
+2. **`ConnectedDrives`** collects the facts and finds the disks that Windows starts from, that Windows and MacBoot run from, and that hold the installer. If that isn't certain, no drive is offered at all.
+3. **`ConfirmedDrive`** is the only way to open a disk for writing. It takes the identity of the drive the user confirmed: device path, serial number, model and size. It looks the drive up again, judges it again, and compares it again through the very handle it's going to write with.
+4. It also holds on to the drive from the moment it was confirmed. Windows drops that handle when the drive is unplugged, so a drive that was swapped for an identical one is noticed.
+5. **Locks:** every volume on the drive is locked first. Windows refuses the lock while any file on it is open, and MacBoot never forces it.
+
+## The process with administrator rights
+
+The window runs without administrator rights. To write a drive, MacBoot starts itself a second time, and Windows asks the user for permission.
+
+```text
+window                                            worker (administrator)
+  | start again as administrator, with a pipe's name  |
+  |-------------------------------------------------->|
+  | the request: installer, identity of the drive     |
+  |-------------------------------------------------->|
+  |                                                   | checks both again, does the job
+  |<--------------------------------------------------|
+  | progress, notes for the log, how it ended         |
+  | one byte means "stop"                             |
+  |-------------------------------------------------->|
+```
+
+- The worker can do one thing: put an installer signed by Apple on a removable USB drive. It takes no other commands.
+- Everything in the request is checked again, as if the window couldn't be trusted.
+- If the window disappears, the worker stops. If the worker disappears, the window says so. Neither ever turns into "finished".
+- The request goes through the pipe because Windows limits the length of a command line for programs started this way.
+
+The worker also keeps the PC from going to sleep. This is all in `Worker.cs`, `WorkerClient.cs`, `InstallerRequest.cs` and `InstallerJob.cs`.
+
+## Files from strangers
+
+A package comes from the internet, so its contents are treated as hostile until the signature has been checked, and with care after that:
+
+- Sizes and positions are checked before anything is read or any memory is reserved.
+- XML is read in one place, `SafeXml`, without external references and with a limit on nesting.
+- Paths can't leave the installer app. Links are stored on the drive as links and never followed.
+- Nothing inside a package is ever run.
+
+Apple's signature is checked by MacBoot itself, against Apple's root certificate only. Whatever certificates the PC trusts play no part, and nothing is looked up online. Expired certificates are accepted, because Apple's certificates for old installers have expired.
+
+## Errors
+
+Every problem the user can meet is a `Problem` in `Core/Problems.cs`: what happened, why it may have happened, what to do. Technical details travel along as the inner exception and only show up in the log and under "details". A message only says "nothing was erased" if that's certain at that point.
+
+## Logging
+
+Any part can write a line with `Log.Write`. The window decides where it goes. Lines from the worker arrive through the pipe. Serial numbers, device paths and folder names never go into the log.
