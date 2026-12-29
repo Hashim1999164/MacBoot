@@ -41,7 +41,7 @@ public static class DriveSafety
         }
 
         if (drive.IsUsb is null || drive.IsRemovable is null || drive.IsWritable is null || drive.Number is not { } number || disksInUse is null
-            || drive.Volumes is null || drive.Identity is not { Size: > 0 } || drive.SectorSize is not (512 or 4096))
+            || drive.MediaChanges is null || drive.Volumes is null || drive.Identity is not { Size: > 0 } || drive.SectorSize is not (512 or 4096))
         {
             return DriveVerdict.Unknown;
         }

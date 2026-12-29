@@ -192,6 +192,7 @@ public class RuleTests
                from serial in new[] { "4C53", string.Empty, null }
                from size in new long?[] { 32_000_000_000, 0, null }
                from volumes in new IReadOnlyList<DriveVolume>?[] { [], null }
+               from changes in new uint?[] { 0, null }
                from inUse in new IReadOnlySet<uint>?[] { new HashSet<uint> { 0 }, new HashSet<uint> { 0, 2 }, null }
                select (new DriveFacts("path")
                {
@@ -205,6 +206,7 @@ public class RuleTests
                    Vendor = "SanDisk",
                    Product = "Ultra",
                    Volumes = volumes,
+                   MediaChanges = changes,
                }, inUse);
     }
 }

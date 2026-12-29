@@ -47,7 +47,8 @@ There are several independent layers, because this is the mistake that must not 
 2. **`ConnectedDrives`** collects the facts and finds the disks that Windows starts from, that Windows and MacBoot run from, and that hold the installer. If that isn't certain, no drive is offered at all.
 3. **`ConfirmedDrive`** is the only way to open a disk for writing. It takes the identity of the drive the user confirmed: device path, serial number, model and size. It looks the drive up again, judges it again, and compares it again through the very handle it's going to write with.
 4. It also holds on to the drive from the moment it was confirmed. Windows drops that handle when the drive is unplugged, so a drive that was swapped for an identical one is noticed.
-5. **Locks:** every volume on the drive is locked first. Windows refuses the lock while any file on it is open, and MacBoot never forces it.
+5. **The card in a card reader** can be swapped without that, because path, name and serial number belong to the reader. But the reader reports it, and Windows counts these reports. MacBoot compares the count before every single write. A loose connection raises the count too. Then MacBoot stops without need, which does no harm.
+6. **Locks:** every volume on the drive is locked first. Windows refuses the lock while any file on it is open, and MacBoot never forces it.
 
 ## The process with administrator rights
 

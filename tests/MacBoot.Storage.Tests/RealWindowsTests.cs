@@ -29,8 +29,14 @@ public class RealWindowsTests
         {
             var verdict = DriveSafety.Judge(drive, inUse);
             TestContext.Current.TestOutputHelper?.WriteLine($"disk {drive.Number}: \"{drive.Model}\", {drive.Size} bytes, {drive.SectorSize}-byte sectors, "
-                + $"USB {drive.IsUsb}, removable {drive.IsRemovable}, writable {drive.IsWritable}, {drive.Volumes?.Count} volumes: {verdict}");
-            Assert.True(verdict != DriveVerdict.Usable || (inUse is not null && drive.Number is { } number && !inUse.Contains(number)));
+                + $"USB {drive.IsUsb}, removable {drive.IsRemovable}, writable {drive.IsWritable}, media changes {drive.MediaChanges}, {drive.Volumes?.Count} volumes: {verdict}");
+            Assert.True(verdict != DriveVerdict.Usable || inUse is not null);
+            if (drive.Number is { } number && inUse?.Contains(number) == true)
+            {
+                // Windows runs from this one, so it answers every question. A null here means that a question is asked wrong.
+                Assert.NotEqual(DriveVerdict.Usable, verdict);
+                Assert.True(drive is { Size: > 0, SectorSize: > 0, MediaChanges: not null, IsUsb: not null, IsRemovable: not null, IsWritable: true });
+            }
         }
 
         TestContext.Current.TestOutputHelper?.WriteLine($"in use: {(inUse is null ? "unknown" : string.Join(", ", inUse))}");

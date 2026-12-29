@@ -9,10 +9,11 @@ public sealed class UsbDrive : BlockDevice
 {
     private readonly IDeviceHandle _disk;
     private readonly IReadOnlyCollection<IDeviceHandle> _volumes;
+    private readonly uint _mediaChanges;
     private bool _closed;
 
-    internal UsbDrive(IDeviceHandle disk, IReadOnlyCollection<IDeviceHandle> volumes, long length, int sectorSize) =>
-        (_disk, _volumes, Length, SectorSize) = (disk, volumes, length, sectorSize);
+    internal UsbDrive(IDeviceHandle disk, IReadOnlyCollection<IDeviceHandle> volumes, long length, int sectorSize, uint mediaChanges) =>
+        (_disk, _volumes, Length, SectorSize, _mediaChanges) = (disk, volumes, length, sectorSize, mediaChanges);
 
     public override long Length { get; }
 
@@ -69,6 +70,13 @@ public sealed class UsbDrive : BlockDevice
 
     protected override void WriteCore(long offset, ReadOnlySpan<byte> data)
     {
+        // The PC may have been asleep since the last write, and there may be another card in the reader now.
+        if (DiskQuestions.MediaChangesOf(_disk) != _mediaChanges)
+        {
+            Log.Write("The drive lost its connection or its card, so nothing more is written to it.");
+            throw new MacBootException(Problems.DriveGone);
+        }
+
         try
         {
             _disk.Write(offset, data);

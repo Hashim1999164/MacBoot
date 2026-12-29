@@ -25,7 +25,10 @@ internal sealed class FakeDisk(uint number, long size = 32_000_000_000, int sect
 
     public bool WriteProtected { get; set; }
 
-    public MemoryDevice Contents { get; } = new(size, sectorSize);
+    public MemoryDevice Contents { get; private set; } = new(size, sectorSize);
+
+    /// <summary>How often the driver heard that something else may be in the device now.</summary>
+    public uint MediaChanges { get; private set; }
 
     /// <summary>Error codes for questions this disk doesn't answer.</summary>
     public Dictionary<uint, int> Refusals { get; } = [];
@@ -38,6 +41,12 @@ internal sealed class FakeDisk(uint number, long size = 32_000_000_000, int sect
 
     /// <summary>True while another program has it open for writing.</summary>
     public bool SharedByOthers { get; set; }
+
+    /// <summary>
+    /// Puts another card of the same size into this card reader. The reader stays connected, so every handle and every lock
+    /// goes on working. Only the count tells.
+    /// </summary>
+    public void SwapCard() => (Contents, MediaChanges) = (new MemoryDevice(Contents.Length, Contents.SectorSize), MediaChanges + 1);
 
     public DriveIdentity Identity => new(Path, Serial ?? string.Empty, $"{Vendor?.Trim()} {Product?.Trim()}".Trim(), Contents.Length);
 }
@@ -73,7 +82,7 @@ internal sealed class FakeVolume(string letter, params FakeDisk[] disks)
 /// </summary>
 internal sealed class FakeWindows : IDiskApi
 {
-    private const uint QueryProperty = 0x2D1400, DeviceNumber = 0x2D1080, Geometry = 0x700A0, Writable = 0x70024, LookAgain = 0x70140;
+    private const uint QueryProperty = 0x2D1400, DeviceNumber = 0x2D1080, Geometry = 0x700A0, Writable = 0x70024, LookAgain = 0x70140, CheckVerify = 0x2D0800;
     private const uint Extents = 0x560000, Lock = 0x90018, Dismount = 0x90020;
     private readonly List<string> _history = [];
 
@@ -250,6 +259,10 @@ internal sealed class FakeWindows : IDiskApi
                     Put(answer, 8, disk.Removable ? 11u : 12u);
                     Put(answer, 20, (uint)disk.Contents.SectorSize);
                     Put(answer, 24, disk.Contents.Length);
+                    break;
+                case CheckVerify:
+                    answer = new byte[4];
+                    Put(answer, 0, disk.MediaChanges);
                     break;
                 case Writable:
                     if (disk.WriteProtected)

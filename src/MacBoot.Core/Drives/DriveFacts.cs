@@ -34,6 +34,12 @@ public sealed record DriveFacts(string DevicePath)
 
     public bool? IsWritable { get; init; }
 
+    /// <summary>
+    /// How often Windows heard from the device that something else may be in it now. When the card in a card reader is
+    /// swapped, this is all that changes: path, serial number and name belong to the reader.
+    /// </summary>
+    public uint? MediaChanges { get; init; }
+
     public IReadOnlyList<DriveVolume>? Volumes { get; init; }
 
     /// <summary>For example "SanDisk Ultra USB 3.0".</summary>

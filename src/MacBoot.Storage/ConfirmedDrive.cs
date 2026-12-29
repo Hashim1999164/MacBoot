@@ -18,20 +18,29 @@ public sealed class ConfirmedDrive : IDisposable
     private readonly DriveIdentity _confirmed;
     private readonly string _installer;
     private readonly IDeviceHandle _hold;
+    private readonly DriveFacts _found;
 
     internal ConfirmedDrive(IDiskApi api, ConnectedDrives drives, DriveIdentity confirmed, string installer)
     {
         (_api, _drives, _confirmed, _installer) = (api, drives, confirmed, installer);
-        Find();
         try
         {
-            // Windows drops this handle when the drive is unplugged. So as long as it answers, the drive was never
-            // swapped, not even for one that looks exactly the same.
             _hold = api.Open(confirmed.DevicePath, DeviceAccess.Query);
         }
         catch (Win32Exception error)
         {
             throw WindowsError.Explain(error, Problems.DriveGone);
+        }
+
+        try
+        {
+            // MacBoot holds on to the drive now. Whatever it finds out from here on belongs to this drive, or it notices.
+            _found = Find();
+        }
+        catch
+        {
+            _hold.Dispose();
+            throw;
         }
     }
 
@@ -46,7 +55,9 @@ public sealed class ConfirmedDrive : IDisposable
     /// </summary>
     public UsbDrive OpenForErasing(CancellationToken cancel)
     {
-        var number = Find().Number!.Value;
+        Find();
+        RequireSame();
+        var number = _found.Number!.Value;
         var volumes = new Dictionary<string, IDeviceHandle>();
         IDeviceHandle? disk = null;
         try
@@ -56,10 +67,12 @@ public sealed class ConfirmedDrive : IDisposable
             disk = Patiently(() => OpenDisk(number), Problems.DriveBlocked, cancel);
             var opened = DiskQuestions.Describe(disk, _confirmed.DevicePath) with { Volumes = [] };
             Require(opened);
-            if (opened.Number != number || DiskQuestions.NumberOf(_hold) != number)
+            if (opened.Number != number)
             {
                 throw new MacBootException(Problems.DriveChanged);
             }
+
+            RequireSame();
 
             // Windows refuses writes to any part of a disk that belongs to a volume in use. Another volume can turn up
             // while the first ones are being locked, so this goes on until there are no new ones.
@@ -68,7 +81,9 @@ public sealed class ConfirmedDrive : IDisposable
                 volumes.Add(volume, Lock(volume, cancel));
             }
 
-            return new UsbDrive(disk, volumes.Values, _confirmed.Size, opened.SectorSize!.Value);
+            // Locking can take a while, so this is the last look. From here on, every write starts with one of its own.
+            RequireSame();
+            return new UsbDrive(disk, volumes.Values, _confirmed.Size, opened.SectorSize!.Value, _found.MediaChanges!.Value);
         }
         catch (Exception error)
         {
@@ -94,6 +109,18 @@ public sealed class ConfirmedDrive : IDisposable
         var found = _drives.Scan().FirstOrDefault(drive => drive.DevicePath == _confirmed.DevicePath) ?? throw new MacBootException(Problems.DriveGone);
         Require(found);
         return found;
+    }
+
+    /// <summary>
+    /// Windows drops the first handle when the drive is unplugged. So as long as it answers, this is still the same drive,
+    /// and not another one that looks exactly like it. A card can be swapped without that, but then the count goes up.
+    /// </summary>
+    private void RequireSame()
+    {
+        if (DiskQuestions.NumberOf(_hold) != _found.Number || DiskQuestions.MediaChangesOf(_hold) != _found.MediaChanges)
+        {
+            throw new MacBootException(Problems.DriveChanged);
+        }
     }
 
     private void Require(DriveFacts drive)

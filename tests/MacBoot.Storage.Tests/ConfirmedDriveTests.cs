@@ -109,6 +109,11 @@ public class ConfirmedDriveTests
         Assert.Empty(stick.Contents.Writes);
         Assert.Empty(other.Contents.Writes);
         Assert.All(_windows.Volumes, volume => Assert.Null(volume.LockedBy));
+        if (moment == "open disk 2 alone")
+        {
+            // Locking makes other programs lose their files on a drive, so the other one is left alone completely.
+            Assert.DoesNotContain("lock E:", _windows.History);
+        }
     }
 
     [Theory]
@@ -125,9 +130,68 @@ public class ConfirmedDriveTests
             other.Serial = "different";
         }
 
+        // The other drive isn't even opened.
         Assert.Equal("drive-changed", Refusal(() => hold.OpenForErasing(default)));
-        Assert.Empty(other.Contents.Writes);
-        Assert.DoesNotContain(_windows.History, step => step.StartsWith("lock", StringComparison.Ordinal));
+        Assert.Empty(_windows.History);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("open disk 2 alone")]
+    [InlineData("lock E:")]
+    [InlineData("dismount E:")]
+    public void A_card_swapped_in_a_card_reader_is_never_written_to(string? moment)
+    {
+        // Path, name and serial number belong to the reader. It stays connected, and the other card is just as large.
+        var reader = _windows.PlugIn();
+        using var hold = Hold(reader.Identity);
+        if (moment is null)
+        {
+            reader.SwapCard();
+        }
+
+        _windows.Before = step =>
+        {
+            if (step == moment)
+            {
+                reader.SwapCard();
+            }
+        };
+        Assert.Equal("drive-changed", Refusal(() => hold.OpenForErasing(default)));
+        Assert.Empty(reader.Contents.Writes);
+        Assert.All(_windows.Volumes, volume => Assert.Null(volume.LockedBy));
+    }
+
+    [Fact]
+    public void A_card_swapped_while_MacBoot_looks_at_it_is_noticed()
+    {
+        // The size may be that of the first card or of the second one. Either way, the count has to be older than the size.
+        var reader = _windows.PlugIn();
+        reader.Distort = (code, answer) =>
+        {
+            if (code == 0x700A0)
+            {
+                reader.Distort = null;
+                reader.SwapCard();
+            }
+
+            return answer;
+        };
+        using var hold = Hold(reader.Identity);
+        Assert.Equal("drive-changed", Refusal(() => hold.OpenForErasing(default)));
+        Assert.Empty(reader.Contents.Writes);
+    }
+
+    [Fact]
+    public void A_card_swapped_while_the_first_one_is_written_stays_as_it_is()
+    {
+        var reader = _windows.PlugIn();
+        using var hold = Hold(reader.Identity);
+        using var drive = hold.OpenForErasing(default);
+        drive.Write(0, new byte[512]);
+        reader.SwapCard();
+        Assert.Equal("drive-gone", Refusal(() => drive.Write(512, new byte[512])));
+        Assert.Empty(reader.Contents.Writes);
     }
 
     [Fact]

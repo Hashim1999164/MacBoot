@@ -20,7 +20,9 @@ internal static class DiskQuestions
 
     public static DriveFacts Describe(IDeviceHandle disk, string path)
     {
-        var facts = new DriveFacts(path) { Number = NumberOf(disk) };
+        // The count comes first. If a card is swapped while the other questions are asked, the count is out of date, and
+        // that shows as soon as it's asked again.
+        var facts = new DriveFacts(path) { Number = NumberOf(disk), MediaChanges = MediaChangesOf(disk) };
         if (Ask("description", () => ParseDescriptor(QueryDescriptor(disk))) is { } descriptor)
         {
             facts = facts with
@@ -43,6 +45,15 @@ internal static class DiskQuestions
 
     public static uint? NumberOf(IDeviceHandle device) =>
         Ask("number", () => new Answer<uint>(ParseDeviceNumber(device.Ask(PInvoke.IOCTL_STORAGE_GET_DEVICE_NUMBER, maxAnswer: Marshal.SizeOf<STORAGE_DEVICE_NUMBER>()))))?.Value;
+
+    /// <summary>
+    /// A count that goes up whenever the device reports that something else may be in it now: another card, but also a loose
+    /// connection. A mistake in that direction does no harm. Asking doesn't wake a sleeping drive. Sources:
+    /// https://learn.microsoft.com/windows-hardware/drivers/ddi/ntddstor/ni-ntddstor-ioctl_storage_check_verify2 and
+    /// ClassInterpretSenseInfo in https://github.com/microsoft/Windows-driver-samples/blob/main/storage/class/classpnp/src/class.c
+    /// </summary>
+    public static uint? MediaChangesOf(IDeviceHandle disk) =>
+        Ask("media changes", () => new Answer<uint>(Read<uint>(disk.Ask(PInvoke.IOCTL_STORAGE_CHECK_VERIFY2, maxAnswer: sizeof(uint)))))?.Value;
 
     /// <summary>The disks a volume is stored on. Usually one, but Windows can spread a volume over several.</summary>
     public static IReadOnlyList<uint>? DisksOf(IDeviceHandle volume)

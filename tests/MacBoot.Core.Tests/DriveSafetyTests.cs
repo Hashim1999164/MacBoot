@@ -17,6 +17,7 @@ public class DriveSafetyTests
         IsUsb = true,
         IsRemovable = true,
         IsWritable = true,
+        MediaChanges = 0,
         Volumes = [new DriveVolume(@"\\?\Volume{1}", "E:", "PHOTOS", "FAT32")],
     };
 
@@ -31,6 +32,7 @@ public class DriveSafetyTests
         [
             Good with { Number = null }, Good with { Vendor = null }, Good with { Product = null }, Good with { Serial = null }, Good with { Size = null },
             Good with { SectorSize = null }, Good with { IsUsb = null }, Good with { IsRemovable = null }, Good with { IsWritable = null }, Good with { Volumes = null },
+            Good with { MediaChanges = null },
         ];
         Assert.All(missing, drive => Assert.Equal(DriveVerdict.Unknown, DriveSafety.Judge(drive, WindowsDisk)));
 

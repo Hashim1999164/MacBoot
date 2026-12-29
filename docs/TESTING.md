@@ -117,6 +117,8 @@ Everything on the drive is lost. Use one that holds nothing you need, and unplug
 2. Unplug it, plug it in again, and compare it with the package once more.
 3. Unplug a drive in the middle of writing. MacBoot has to say so in plain words, and must not say that the drive is finished.
 4. Open a file on the drive in another program and try to erase it. MacBoot has to refuse.
+5. With a card reader and two cards of the same size: swap the cards while MacBoot checks the installer, and in another run while it writes. MacBoot has to stop, and the second card has to be untouched.
+6. Let MacBoot check an installer for several minutes with a stick that Windows puts to sleep in the meantime. If MacBoot then says that the drive was swapped, that's a false alarm, and it has to be fixed.
 
 ## Testing on a real Mac
 

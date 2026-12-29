@@ -41,6 +41,7 @@ public class ConnectedDrivesTests
     [InlineData(0x2D1080u)]
     [InlineData(0x700A0u)]
     [InlineData(0x70024u)]
+    [InlineData(0x2D0800u)]
     public void A_drive_that_leaves_any_question_unanswered_is_not_usable(uint question)
     {
         var stick = _windows.PlugIn();
@@ -52,10 +53,12 @@ public class ConnectedDrivesTests
     [InlineData(0x2D1400u)]
     [InlineData(0x2D1080u)]
     [InlineData(0x700A0u)]
+    [InlineData(0x2D0800u)]
     public void An_answer_that_is_cut_short_is_not_used(uint question)
     {
         // The geometry ends with 8 bytes that MacBoot doesn't need, so losing only those is fine.
         var stick = _windows.PlugIn();
+        var asked = false;
         for (var length = 0; length < 200; length++)
         {
             var cut = false;
@@ -70,8 +73,11 @@ public class ConnectedDrivesTests
                 return answer[..length];
             };
             var verdict = Judge(stick);
+            asked |= cut;
             Assert.True(verdict == DriveVerdict.Unknown || !cut || (question == 0x700A0 && length > 32), $"{length} bytes: {verdict}");
         }
+
+        Assert.True(asked);
     }
 
     [Fact]
