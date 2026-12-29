@@ -139,7 +139,9 @@ In short: every format has tests with small files made for the purpose, a second
 | Question | How it will be answered |
 | --- | --- |
 | Does an Intel Mac start from this layout? | boot test with macOS 12.7.6 |
-| Can a normal Windows user ask which disk the PC started from? If not, MacBoot refuses every drive until it runs with more rights. | `MacBoot.Lab drives` on Windows 10 and 11 |
+| Can a normal Windows user ask which disk the PC started from? If not, MacBoot's window never offers a drive. [Microsoft's page](https://learn.microsoft.com/previous-versions/windows/drivers/storage/acls-and-the-device-stack) about the rights on disks suggests that it works. | `MacBoot.Lab drives` on Windows 10 and 11, without administrator rights |
+| Are administrator rights needed at all? The same page says that whoever sits at the PC has full access to removable disks. If that's enough, MacBoot can do without its second process. | the same PCs, with a USB drive that may be erased |
+| Does Windows count media changes when nobody changed anything, for example after a USB drive has slept? Then MacBoot stops without need. | a long check of an installer on real Windows |
 | Does Windows let the last sectors of a USB drive be overwritten? Rufus notes that it sometimes doesn't. | first write on real Windows |
 | Does Windows change anything on the drive once its partition table is there? | the check at the end runs before Windows gets the drive back; compare again later |
 | What happens with BitLocker To Go, controlled folder access and antivirus programs? | tests on real Windows |

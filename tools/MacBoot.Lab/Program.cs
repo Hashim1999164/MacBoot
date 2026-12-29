@@ -54,11 +54,12 @@ static int ListDrives(string? installer)
     Log.Written += line => Console.WriteLine($"  [{watch.Elapsed.TotalSeconds:F2} s] {line}");
     var drives = new ConnectedDrives();
     var inUse = drives.FindDisksInUse(installer);
+    Console.WriteLine($"Administrator rights: {(Environment.IsPrivilegedProcess ? "yes. Try again without them, because the window won't have them" : "no, like MacBoot's window")}");
     Console.WriteLine($"Disks in use: {(inUse is null ? "couldn't be found out, so no drive is safe" : string.Join(", ", inUse))}");
     foreach (var drive in drives.Scan())
     {
         Console.WriteLine($"Disk {drive.Number}: {drive.Model}, {(drive.Size is { } size ? ByteSize.Format(size) : "unknown size")}, {drive.SectorSize}-byte sectors");
-        Console.WriteLine($"  USB: {drive.IsUsb}, removable: {drive.IsRemovable}, writable: {drive.IsWritable}, volumes: {string.Join(", ", drive.Volumes?.Select(volume => $"{volume.Letter} {volume.Label} ({volume.FileSystem})") ?? ["not asked"])}");
+        Console.WriteLine($"  USB: {drive.IsUsb}, removable: {drive.IsRemovable}, writable: {drive.IsWritable}, media changes: {drive.MediaChanges}, volumes: {string.Join(", ", drive.Volumes?.Select(volume => $"{volume.Letter} {volume.Label} ({volume.FileSystem})") ?? ["not asked"])}");
         Console.WriteLine($"  {DriveSafety.Judge(drive, inUse)}");
     }
 

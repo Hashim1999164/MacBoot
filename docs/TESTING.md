@@ -84,6 +84,8 @@ This shows what MacBoot thinks of every drive in the PC, and changes nothing:
 dotnet run --project tools/MacBoot.Lab -- drives
 ```
 
+**Do this first on every real Windows PC, from a normal account and without administrator rights.** If it says that the disks in use couldn't be found out, MacBoot's window would never offer a drive on that PC, and nothing else is worth testing before that's solved. The automatic tests can't show this, because they run with administrator rights.
+
 `.github/workflows/ci.yml` runs all tests on a real Windows for every change, as soon as the project is on GitHub. It hasn't run yet.
 
 ### Wine
@@ -128,6 +130,7 @@ Everything on the drive is lost. Use one that holds nothing you need, and unplug
 7. Let MacBoot check an installer for several minutes with a stick that Windows puts to sleep in the meantime. If MacBoot then says that the drive was swapped, that's a false alarm, and it has to be fixed.
 8. Try a stick that's locked with BitLocker To Go. MacBoot may refuse it, but the message has to help.
 9. On a laptop on battery, start writing and don't touch it for longer than the time after which it goes to sleep. Whatever happens, MacBoot must not say that the drive is finished when it isn't.
+10. Try it on a PC with an empty card reader and an empty DVD drive. MacBoot mustn't refuse to work because of them.
 
 ## Testing on a real Mac
 
