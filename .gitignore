@@ -1,0 +1,17 @@
+bin/
+obj/
+artifacts/
+TestResults/
+.vs/
+*.user
+.DS_Store
+.claude/
+
+# Never commit Apple's files or disk images (CLAUDE.md, rule 6.3).
+*.pkg
+*.dmg
+*.img
+*.iso
+*.chunklist
+*.vhd
+*.vhdx
