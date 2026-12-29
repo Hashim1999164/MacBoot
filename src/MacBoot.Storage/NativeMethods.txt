@@ -39,3 +39,4 @@ CM_MapCrToWin32Err
 FILE_ACCESS_RIGHTS
 GENERIC_ACCESS_RIGHTS
 SetThreadExecutionState
+GetNamedPipeClientProcessId

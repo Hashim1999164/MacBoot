@@ -7,25 +7,24 @@ using Windows.Win32;
 namespace MacBoot.Storage;
 
 /// <summary>
-/// The drive the user agreed to erase. This is the only way to get write access to a disk, and it trusts nothing that
-/// was found out earlier: the drive is looked up, judged and compared once more, the last time through the same handle
-/// that will be written to.
+/// A drive that can't be swapped unnoticed any more. The window takes hold of the drive that the user picked, shows what
+/// it read after that, and asks the user to confirm it. The process that writes takes a hold of its own.
+/// This is also the only way to get write access to a disk, and it trusts nothing that was found out earlier: the drive is
+/// looked up, judged and compared once more, the last time through the same handle that will be written to.
 /// </summary>
-public sealed class ConfirmedDrive : IDisposable
+public sealed class HeldDrive : IDisposable
 {
     private readonly IDiskApi _api;
     private readonly ConnectedDrives _drives;
-    private readonly DriveIdentity _confirmed;
     private readonly string _installer;
     private readonly IDeviceHandle _hold;
-    private readonly DriveFacts _found;
 
-    internal ConfirmedDrive(IDiskApi api, ConnectedDrives drives, DriveIdentity confirmed, string installer)
+    internal HeldDrive(IDiskApi api, ConnectedDrives drives, DriveIdentity chosen, string installer)
     {
-        (_api, _drives, _confirmed, _installer) = (api, drives, confirmed, installer);
+        (_api, _drives, Identity, _installer) = (api, drives, chosen, installer);
         try
         {
-            _hold = api.Open(confirmed.DevicePath, DeviceAccess.Query);
+            _hold = api.Open(chosen.DevicePath, DeviceAccess.Query);
         }
         catch (Win32Exception error)
         {
@@ -35,7 +34,7 @@ public sealed class ConfirmedDrive : IDisposable
         try
         {
             // MacBoot holds on to the drive now. Whatever it finds out from here on belongs to this drive, or it notices.
-            _found = Find();
+            Facts = Find();
         }
         catch
         {
@@ -44,20 +43,36 @@ public sealed class ConfirmedDrive : IDisposable
         }
     }
 
-    public long Size => _confirmed.Size;
+    public DriveIdentity Identity { get; }
+
+    /// <summary>What Windows says about the drive since MacBoot has held on to it. This is what the user has to confirm.</summary>
+    public DriveFacts Facts { get; }
 
     /// <summary>How long to wait for other programs to let go of the drive.</summary>
     internal TimeSpan Patience { get; set; } = TimeSpan.FromSeconds(10);
 
     /// <summary>
-    /// Opens the drive for writing and keeps every other program off it. Nothing has been written when this returns or
-    /// fails. After it returns, writing erases the drive.
+    /// Fails unless this is still the drive that MacBoot took hold of. Windows drops the first handle when the drive is
+    /// unplugged. So as long as it answers, this can't be another drive that looks exactly the same. A card can be swapped
+    /// without that, but then the count goes up.
+    /// </summary>
+    public void RequireSame()
+    {
+        if (DiskQuestions.NumberOf(_hold) != Facts.Number || DiskQuestions.MediaChangesOf(_hold) != Facts.MediaChanges)
+        {
+            throw new MacBootException(Problems.DriveChanged);
+        }
+    }
+
+    /// <summary>
+    /// Opens the drive for writing and keeps every other program off it. The user must have confirmed it. Nothing has been
+    /// written when this returns or fails. After it returns, writing erases the drive.
     /// </summary>
     public UsbDrive OpenForErasing(CancellationToken cancel)
     {
         Find();
         RequireSame();
-        var number = _found.Number!.Value;
+        var number = Facts.Number!.Value;
         var volumes = new Dictionary<string, IDeviceHandle>();
         IDeviceHandle? disk = null;
         try
@@ -65,7 +80,7 @@ public sealed class ConfirmedDrive : IDisposable
             // This time the answers come from the disk that's about to be written. The number is what connects it to the
             // confirmed device path, and Windows doesn't give a number to another disk while the first one is connected.
             disk = Patiently(() => OpenDisk(number), Problems.DriveBlocked, cancel);
-            var opened = DiskQuestions.Describe(disk, _confirmed.DevicePath) with { Volumes = [] };
+            var opened = DiskQuestions.Describe(disk, Identity.DevicePath) with { Volumes = [] };
             Require(opened);
             if (opened.Number != number)
             {
@@ -83,7 +98,7 @@ public sealed class ConfirmedDrive : IDisposable
 
             // Locking can take a while, so this is the last look. From here on, every write starts with one of its own.
             RequireSame();
-            return new UsbDrive(disk, volumes.Values, _confirmed.Size, opened.SectorSize!.Value, _found.MediaChanges!.Value);
+            return new UsbDrive(disk, volumes.Values, Identity.Size, opened.SectorSize!.Value, Facts.MediaChanges!.Value);
         }
         catch (Exception error)
         {
@@ -106,26 +121,14 @@ public sealed class ConfirmedDrive : IDisposable
 
     private DriveFacts Find()
     {
-        var found = _drives.Scan().FirstOrDefault(drive => drive.DevicePath == _confirmed.DevicePath) ?? throw new MacBootException(Problems.DriveGone);
+        var found = _drives.Scan().FirstOrDefault(drive => drive.DevicePath == Identity.DevicePath) ?? throw new MacBootException(Problems.DriveGone);
         Require(found);
         return found;
     }
 
-    /// <summary>
-    /// Windows drops the first handle when the drive is unplugged. So as long as it answers, this is still the same drive,
-    /// and not another one that looks exactly like it. A card can be swapped without that, but then the count goes up.
-    /// </summary>
-    private void RequireSame()
-    {
-        if (DiskQuestions.NumberOf(_hold) != _found.Number || DiskQuestions.MediaChangesOf(_hold) != _found.MediaChanges)
-        {
-            throw new MacBootException(Problems.DriveChanged);
-        }
-    }
-
     private void Require(DriveFacts drive)
     {
-        if (drive.Identity is { } identity && identity != _confirmed)
+        if (drive.Identity is { } identity && identity != Identity)
         {
             throw new MacBootException(Problems.DriveChanged);
         }

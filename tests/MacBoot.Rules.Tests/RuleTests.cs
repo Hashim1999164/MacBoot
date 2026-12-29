@@ -31,10 +31,11 @@ public class RuleTests
     [Fact]
     public void Rule_1_5_Only_the_class_that_checks_the_confirmed_drive_again_can_open_one_for_writing()
     {
-        string[] allowed = ["ConfirmedDrive.cs", "IDiskApi.cs", "Win32DiskApi.cs"];
-        Source.Forbid(Source.Code, @"DeviceAccess\.ReadWrite\w*", "Drives are opened for writing in ConfirmedDrive only.", allowed);
-        Source.Forbid(Source.Code, @"new UsbDrive\(", "Only ConfirmedDrive hands out drives.", "ConfirmedDrive.cs");
-        Source.Forbid(Source.Code, @"\bnew ConfirmedDrive\b|new\(_api, this", "Only ConnectedDrives.Hold makes these.", "ConnectedDrives.cs");
+        string[] allowed = ["HeldDrive.cs", "IDiskApi.cs", "Win32DiskApi.cs"];
+        Source.Forbid(Source.Code, @"DeviceAccess\.ReadWrite\w*", "Drives are opened for writing in HeldDrive only.", allowed);
+        Source.Forbid(Source.Code, @"new UsbDrive\(", "Only HeldDrive hands out drives.", "HeldDrive.cs");
+        Source.Forbid(Source.Code, @"\bnew HeldDrive\b|new\(_api, this", "Only ConnectedDrives.Hold makes these.", "ConnectedDrives.cs");
+        Source.Forbid(Source.Code, @"\bOpenForErasing\b", "Only the job for a drive that the user confirmed opens it for writing.", "HeldDrive.cs", "InstallerJob.cs");
     }
 
     [Fact]

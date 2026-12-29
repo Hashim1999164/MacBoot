@@ -1,6 +1,9 @@
 using System.ComponentModel;
+using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using MacBoot.Core;
 using MacBoot.Core.Drives;
 using MacBoot.TestKit;
@@ -16,13 +19,10 @@ public class RealWindowsTests
 {
     public RealWindowsTests() => Assert.SkipUnless(OperatingSystem.IsWindows(), "Needs Windows.");
 
-    /// <summary>Only Wine has this function: https://github.com/wine-mirror/wine/blob/master/dlls/ntdll/ntdll.spec</summary>
-    private static bool IsWine => NativeLibrary.TryGetExport(NativeLibrary.Load("ntdll.dll"), "wine_get_version", out _);
-
     [Fact]
     public void Windows_describes_its_own_disks_and_none_of_them_is_the_system_disk_and_usable()
     {
-        Assert.SkipWhen(IsWine, "Wine has no list of disks (Device Manager error 46, \"no such registry key\") and doesn't say which one the PC started from.");
+        Assert.SkipWhen(Wine.IsRunning, "Wine has no list of disks (Device Manager error 46, \"no such registry key\") and doesn't say which one the PC started from.");
         var drives = new ConnectedDrives();
         var inUse = drives.FindDisksInUse(Environment.ProcessPath);
         foreach (var drive in drives.Scan())
@@ -74,6 +74,15 @@ public class RealWindowsTests
         }
 
         Assert.Equal("file-unreadable", Assert.Throws<MacBootException>(() => WindowsPath.ForAdministrators(path)).Problem.Code);
+    }
+
+    [Fact]
+    public void Only_administrators_may_connect_to_the_window()
+    {
+        using var pipe = AdministratorPipe.Create($"MacBoot-test-{Guid.NewGuid():N}");
+        var rule = Assert.Single(pipe.GetAccessControl().GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier)).Cast<PipeAccessRule>());
+        Assert.Equal(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), rule.IdentityReference);
+        Assert.Equal(AccessControlType.Allow, rule.AccessControlType);
     }
 
     [Fact]

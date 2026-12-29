@@ -24,16 +24,27 @@ public sealed class InstallerJob
     internal InstallerJob(ConnectedDrives drives, Func<string, MacInstallerPackage> open) => (_drives, _open) = (drives, open);
 
     /// <summary>Returns only when the drive is complete and everything on it was read back and compared.</summary>
-    public void Run(InstallerRequest request, IProgress<BuildProgress>? progress, CancellationToken cancel)
+    /// <param name="request">The installer and the drive that the user confirmed.</param>
+    /// <param name="askWindow">
+    /// Called while this process holds the drive, before anything else is done with it. Returns when the window has checked
+    /// that it's still the drive that the user confirmed, and throws otherwise.
+    /// </param>
+    /// <param name="progress">Told how far each step is.</param>
+    /// <param name="cancel">Stops the job safely at any point.</param>
+    public void Run(InstallerRequest request, Action askWindow, IProgress<BuildProgress>? progress, CancellationToken cancel)
     {
         // Opening the package checks Apple's signature, and keeps other programs from changing the file until the end.
         using var package = _open(request.Installer);
         var builder = new InstallerBuilder(package, progress);
         using var drive = _drives.Hold(request.Drive, request.Installer);
-        if (drive.Size < builder.RequiredSize)
+        if (request.Drive.Size < builder.RequiredSize)
         {
-            throw new MacBootException(Problems.DriveTooSmall(builder.RequiredSize, drive.Size));
+            throw new MacBootException(Problems.DriveTooSmall(builder.RequiredSize, request.Drive.Size));
         }
+
+        // The window has held the drive since before the user confirmed it, and it still does. So if nothing has changed for
+        // the window, both processes hold the same drive. From here on, this one notices by itself.
+        askWindow();
 
         // This takes minutes, so the drive is opened afterwards. That way it's checked right before the first write.
         builder.Prepare(cancel);

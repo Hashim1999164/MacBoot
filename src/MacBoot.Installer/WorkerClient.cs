@@ -15,23 +15,32 @@ public static class WorkerClient
     private static readonly TimeSpan StartLimit = TimeSpan.FromSeconds(60);
 
     /// <summary>
-    /// Creates the installer drive. Returns only when the worker said that the drive is finished and checked. Everything
+    /// Puts the installer on the drive. Returns only when the worker said that the drive is finished and checked. Everything
     /// else ends in an exception.
     /// </summary>
+    /// <param name="drive">The drive that the user confirmed. MacBoot must have held on to it since before it asked.</param>
+    /// <param name="installer">The package that the user chose.</param>
+    /// <param name="progress">Told how far each step is.</param>
+    /// <param name="cancel">Asks the worker to stop.</param>
     [SupportedOSPlatform("windows10.0")]
-    public static async Task RunAsync(InstallerRequest request, IProgress<BuildProgress>? progress, CancellationToken cancel)
+    public static async Task RunAsync(HeldDrive drive, string installer, IProgress<BuildProgress>? progress, CancellationToken cancel)
     {
-        // Only administrators and this user have full access by default, so this also works when somebody else's
-        // administrator password was used. Source: https://learn.microsoft.com/windows/win32/ipc/named-pipe-security-and-access-rights
-        var name = Worker.PipePrefix + Guid.NewGuid().ToString("N");
-        await using var pipe = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
-        var installer = await Task.Run(() => WindowsPath.ForAdministrators(request.Installer), cancel).ConfigureAwait(false);
-        using var worker = await Task.Run(() => Start(name), cancel).ConfigureAwait(false);
+        var path = await Task.Run(() => WindowsPath.ForAdministrators(installer), cancel).ConfigureAwait(false);
+        var pipe = Worker.PipePrefix + Guid.NewGuid().ToString("N");
+        await RunAsync(pipe, new InstallerRequest(path, drive.Identity), drive.RequireSame, progress, cancel).ConfigureAwait(false);
+    }
+
+    [SupportedOSPlatform("windows10.0")]
+    internal static async Task RunAsync(string pipeName, InstallerRequest request, Action requireSameDrive, IProgress<BuildProgress>? progress, CancellationToken cancel)
+    {
+        await using var pipe = AdministratorPipe.Create(pipeName);
+        using var worker = await Task.Run(() => Start(pipeName), cancel).ConfigureAwait(false);
         await ConnectAsync(pipe, worker).ConfigureAwait(false);
-        await FollowAsync(pipe, request with { Installer = installer }, progress, cancel).ConfigureAwait(false);
+        await FollowAsync(pipe, request, requireSameDrive, progress, cancel).ConfigureAwait(false);
     }
 
     /// <summary>Waits until the worker has connected. It does that right away, or it has failed and ends.</summary>
+    [SupportedOSPlatform("windows10.0")]
     private static async Task ConnectAsync(NamedPipeServerStream pipe, Process worker)
     {
         using var limit = new CancellationTokenSource(StartLimit);
@@ -39,8 +48,15 @@ public static class WorkerClient
         try
         {
             await pipe.WaitForConnectionAsync(limit.Token).ConfigureAwait(false);
+            while (!IsWorker(pipe, worker))
+            {
+                // Security software may look into any pipe, for example. The worker waits until its turn comes.
+                Log.Write("Another program connected to MacBoot. It was sent away.");
+                pipe.Disconnect();
+                await pipe.WaitForConnectionAsync(limit.Token).ConfigureAwait(false);
+            }
         }
-        catch (OperationCanceledException error)
+        catch (Exception error) when (error is OperationCanceledException or IOException)
         {
             throw new MacBootException(Problems.WorkerStopped, error);
         }
@@ -68,7 +84,27 @@ public static class WorkerClient
         }
     }
 
-    internal static async Task FollowAsync(Stream worker, InstallerRequest request, IProgress<BuildProgress>? progress, CancellationToken cancel)
+    /// <summary>What the worker says is believed, so nobody else may say it.</summary>
+    [SupportedOSPlatform("windows10.0")]
+    private static bool IsWorker(NamedPipeServerStream pipe, Process worker)
+    {
+        try
+        {
+            if (AdministratorPipe.ClientOf(pipe) is { } client)
+            {
+                return client == worker.Id;
+            }
+        }
+        catch (Exception error) when (error is Win32Exception or InvalidOperationException)
+        {
+            // Windows gave no number for the worker.
+        }
+
+        Log.Write("Windows doesn't say which program connected. It has administrator rights, or it couldn't have.");
+        return true;
+    }
+
+    internal static async Task FollowAsync(Stream worker, InstallerRequest request, Action requireSameDrive, IProgress<BuildProgress>? progress, CancellationToken cancel)
     {
         try
         {
@@ -80,10 +116,10 @@ public static class WorkerClient
         }
 
         using var reader = new StreamReader(worker, leaveOpen: true);
-        await using var registration = cancel.Register(() => AskToStop(worker)).ConfigureAwait(false);
+        await using var registration = cancel.Register(() => Tell(worker, Worker.Stop)).ConfigureAwait(false);
         while (await ReadLineAsync(reader).ConfigureAwait(false) is { } line)
         {
-            var message = JsonSerializer.Deserialize(line, WorkerJson.Default.WorkerMessage)!;
+            var message = Parse(line);
             if (message.Log is { } text)
             {
                 Log.Write(text);
@@ -92,6 +128,13 @@ public static class WorkerClient
             if (message.Progress is { } value)
             {
                 progress?.Report(value);
+            }
+
+            if (message.HoldsDrive == true)
+            {
+                // If this fails, the connection ends, and the worker stops before it has done anything.
+                requireSameDrive();
+                Tell(worker, Worker.GoAhead);
             }
 
             switch (message.Outcome)
@@ -141,11 +184,24 @@ public static class WorkerClient
         }
     }
 
-    private static void AskToStop(Stream worker)
+    private static WorkerMessage Parse(string line)
     {
         try
         {
-            worker.WriteByte(0);
+            return JsonSerializer.Deserialize(line, WorkerJson.Default.WorkerMessage) ?? throw new JsonException("The message is empty.");
+        }
+        catch (JsonException error)
+        {
+            // Most likely, the worker was stopped in the middle of the line.
+            throw new MacBootException(Problems.WorkerStopped, error);
+        }
+    }
+
+    private static void Tell(Stream worker, byte word)
+    {
+        try
+        {
+            worker.WriteByte(word);
             worker.Flush();
         }
         catch (Exception error) when (error is IOException or ObjectDisposedException)

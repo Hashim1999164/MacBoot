@@ -8,8 +8,10 @@ namespace MacBoot.Installer.Tests;
 public class InstallerJobTests
 {
     private const long StickSize = 1L << 30;
-    private const string Installer = @"C:\InstallAssistant.pkg";
+    private static readonly string Installer = Path.GetFullPath("InstallAssistant.pkg");
     private readonly FakeWindows _windows = new();
+
+    public InstallerJobTests() => _windows.Files[Installer] = _windows.Files[@"C:\Windows"];
 
     [Theory]
     [InlineData(512)]
@@ -18,7 +20,7 @@ public class InstallerJobTests
     {
         var stick = _windows.PlugIn(size: StickSize, sectorSize: sectorSize);
         var package = new SyntheticInstaller(wrapped: true).Build();
-        Job(package).Run(new InstallerRequest(Installer, stick.Identity), null, default);
+        Run(package, stick, null, default);
 
         // Windows is told to look at the drive only after everything was written and read back.
         var steps = _windows.History.Aggregate(new List<string>(), (list, step) =>
@@ -45,7 +47,7 @@ public class InstallerJobTests
         var stick = _windows.PlugIn(size: StickSize);
         var package = new SyntheticInstaller(wrapped: true).Build();
         package[package.Length / 2] ^= 1;
-        Assert.Throws<MacBootException>(() => Job(package).Run(new InstallerRequest(Installer, stick.Identity), null, default));
+        Assert.Throws<MacBootException>(() => Run(package, stick, null, default));
         Assert.Empty(_windows.History);
     }
 
@@ -54,7 +56,7 @@ public class InstallerJobTests
     {
         var stick = _windows.PlugIn(size: 100 << 20);
         var progress = new Recorder();
-        var error = Assert.Throws<MacBootException>(() => Job(new SyntheticInstaller(wrapped: true).Build()).Run(new InstallerRequest(Installer, stick.Identity), progress, default));
+        var error = Assert.Throws<MacBootException>(() => Run(new SyntheticInstaller(wrapped: true).Build(), stick, progress, default));
         Assert.Equal("drive-too-small", error.Problem.Code);
         Assert.Empty(progress.Reports);
         Assert.Empty(_windows.History);
@@ -72,7 +74,7 @@ public class InstallerJobTests
                 _windows.PlugIn(size: StickSize);
             }
         });
-        var error = Assert.Throws<MacBootException>(() => Job(new SyntheticInstaller(wrapped: true).Build()).Run(new InstallerRequest(Installer, stick.Identity), progress, default));
+        var error = Assert.Throws<MacBootException>(() => Run(new SyntheticInstaller(wrapped: true).Build(), stick, progress, default));
         Assert.Equal("drive-changed", error.Problem.Code);
         Assert.Empty(stick.Contents.Writes);
         Assert.Empty(_windows.Disks[^1].Contents.Writes);
@@ -93,7 +95,7 @@ public class InstallerJobTests
                 cancel.Cancel();
             }
         });
-        Assert.ThrowsAny<OperationCanceledException>(() => Job(new SyntheticInstaller(wrapped: true).Build()).Run(new InstallerRequest(Installer, stick.Identity), progress, cancel.Token));
+        Assert.ThrowsAny<OperationCanceledException>(() => Run(new SyntheticInstaller(wrapped: true).Build(), stick, progress, cancel.Token));
         Assert.Equal(opened, _windows.History.Count > 0);
         Assert.True(!opened || _windows.History[^1] == "close disk 2");
         Assert.All(_windows.Volumes, volume => Assert.Null(volume.LockedBy));
@@ -105,7 +107,7 @@ public class InstallerJobTests
         var stick = _windows.PlugIn(size: StickSize);
         stick.Contents.Write(0, TestData.Bytes(4096));
         stick.Contents.BeforeWrite = _ => throw new System.ComponentModel.Win32Exception(5);
-        var error = Assert.Throws<MacBootException>(() => Job(new SyntheticInstaller(wrapped: true).Build()).Run(new InstallerRequest(Installer, stick.Identity), null, default));
+        var error = Assert.Throws<MacBootException>(() => Run(new SyntheticInstaller(wrapped: true).Build(), stick, null, default));
         Assert.Equal("drive-blocked", error.Problem.Code);
         Assert.Equal(TestData.Bytes(4096), stick.Contents.ReadBytes(0, 4096));
         Assert.Single(_windows.History, step => step == "write to disk 2");
@@ -116,7 +118,7 @@ public class InstallerJobTests
     {
         // Windows sometimes refuses to overwrite the end. Then the partition table at the start has to be intact still.
         var stick = _windows.PlugIn(size: StickSize);
-        Job(new SyntheticInstaller(wrapped: true).Build()).Run(new InstallerRequest(Installer, stick.Identity), null, default);
+        Run(new SyntheticInstaller(wrapped: true).Build(), stick, null, default);
         var writes = stick.Contents.Writes.Select(write => write.Offset).ToList();
         Assert.Equal(StickSize - (1 << 20), writes[0]);
         Assert.InRange(writes.IndexOf(0), 1, int.MaxValue);
@@ -133,9 +135,98 @@ public class InstallerJobTests
                 stick.Contents.Corrupt(stick.Contents.Writes.MaxBy(write => write.Length).Offset);
             }
         });
-        var error = Assert.Throws<MacBootException>(() => Job(new SyntheticInstaller(wrapped: true).Build()).Run(new InstallerRequest(Installer, stick.Identity), progress, default));
+        var error = Assert.Throws<MacBootException>(() => Run(new SyntheticInstaller(wrapped: true).Build(), stick, progress, default));
         Assert.Equal("verification-failed", error.Problem.Code);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_window_and_the_worker_do_the_job_together(bool cardReader)
+    {
+        // Two processes in one: each side has its own view of the drives, and they only share the connection.
+        var stick = _windows.PlugIn(size: StickSize);
+        using var drive = new ConnectedDrives(_windows).Hold(stick.Identity, Installer);
+        Assert.Null(await CreateAsync(drive));
+        Assert.NotEmpty(stick.Contents.Writes);
+
+        // Between two runs, somebody plugs in another drive that looks exactly the same.
+        var written = stick.Contents.Writes.Count;
+        var other = Swap(stick, cardReader);
+        Assert.Equal("drive-changed", await CreateAsync(drive));
+        Assert.Empty(other.Contents.Writes);
+        Assert.Equal(cardReader ? 0 : written, stick.Contents.Writes.Count);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_drive_swapped_while_Windows_asks_for_permission_is_not_even_opened(bool cardReader)
+    {
+        // The other one looks exactly the same, down to the serial number. The worker alone couldn't tell: it starts too late.
+        var stick = _windows.PlugIn(size: StickSize);
+        using var drive = new ConnectedDrives(_windows).Hold(stick.Identity, Installer);
+        var other = Swap(stick, cardReader);
+        Assert.Equal("drive-changed", await CreateAsync(drive));
+        Assert.Empty(other.Contents.Writes);
+        Assert.Empty(_windows.History);
+    }
+
+    [Fact]
+    public void Nothing_is_done_to_the_drive_unless_the_window_agrees()
+    {
+        var stick = _windows.PlugIn(size: StickSize);
+        var progress = new Recorder();
+        Assert.Throws<OperationCanceledException>(() => new InstallerJob(new ConnectedDrives(_windows), _ => SyntheticInstaller.Open(new SyntheticInstaller(wrapped: true).Build()))
+            .Run(new InstallerRequest(Installer, stick.Identity), () => throw new OperationCanceledException(), progress, default));
+        Assert.Empty(progress.Reports);
+        Assert.Empty(_windows.History);
+    }
+
+    /// <summary>Puts a drive in the place of this one that can't be told from it by anything it says.</summary>
+    private FakeDisk Swap(FakeDisk stick, bool cardReader)
+    {
+        if (cardReader)
+        {
+            stick.SwapCard();
+            return stick;
+        }
+
+        _windows.Unplug(stick);
+        return _windows.PlugIn(size: StickSize);
+    }
+
+    /// <summary>Runs both sides as the app does, and returns the window's problem. Null means that the drive is finished.</summary>
+    private async Task<string?> CreateAsync(HeldDrive drive)
+    {
+        var (window, worker) = Duplex.CreatePair();
+        var job = Job(new SyntheticInstaller(wrapped: true).Build());
+        var serving = Task.Run(() =>
+        {
+            using (worker)
+            {
+                return Worker.Serve(worker, job.Run);
+            }
+        });
+        string? problem = null;
+        using (window)
+        {
+            try
+            {
+                await WorkerClient.FollowAsync(window, new InstallerRequest(Installer, drive.Identity), drive.RequireSame, null, default).WaitAsync(TimeSpan.FromSeconds(30));
+            }
+            catch (MacBootException error)
+            {
+                problem = error.Problem.Code;
+            }
+        }
+
+        Assert.Equal(problem is null, await serving);
+        return problem;
+    }
+
+    private void Run(byte[] package, FakeDisk stick, IProgress<BuildProgress>? progress, CancellationToken cancel) =>
+        Job(package).Run(new InstallerRequest(Installer, stick.Identity), () => { }, progress, cancel);
 
     private InstallerJob Job(byte[] package) => new(new ConnectedDrives(_windows), path => path == Installer ? SyntheticInstaller.Open(package) : throw new FileNotFoundException());
 

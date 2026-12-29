@@ -10,8 +10,8 @@ using MacBoot.Storage;
 namespace MacBoot.Installer;
 
 /// <summary>
-/// The side with administrator rights. It creates one installer drive, tells the window how it goes, and ends. The window
-/// can only ask it to stop. If the window disappears, it stops too.
+/// The side with administrator rights. It creates one installer drive, tells the window how it goes, and ends. After its
+/// request, the window can only say "go ahead" once and "stop". If the window disappears, the worker stops too.
 /// </summary>
 public static partial class Worker
 {
@@ -19,6 +19,8 @@ public static partial class Worker
     public const string Argument = "--create-installer";
 
     internal const string PipePrefix = "MacBoot-";
+    internal const byte Stop = 0;
+    internal const byte GoAhead = 1;
     private static readonly TimeSpan ReportInterval = TimeSpan.FromMilliseconds(100);
 
     /// <summary>Runs the worker. <paramref name="arguments"/> are the ones after <see cref="Argument"/>.</summary>
@@ -47,17 +49,18 @@ public static partial class Worker
     }
 
     /// <summary>Receives the request, does the job and reports to the window. True when the job was finished.</summary>
-    internal static bool Serve(Stream window, Action<InstallerRequest, IProgress<BuildProgress>, CancellationToken> job)
+    internal static bool Serve(Stream window, Action<InstallerRequest, Action, IProgress<BuildProgress>, CancellationToken> job)
     {
         using var stop = new CancellationTokenSource();
+        var goAhead = new TaskCompletionSource();
         var reporter = new Reporter(window);
         void Forward(string line) => reporter.Send(new WorkerMessage { Log = line });
         Log.Written += Forward;
         try
         {
             var request = InstallerRequest.Receive(window);
-            _ = Task.Factory.StartNew(() => WaitForStop(window, stop), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
-            job(request, reporter, stop.Token);
+            _ = Task.Factory.StartNew(() => Listen(window, goAhead, stop), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            job(request, AskWindow, reporter, stop.Token);
             return reporter.Send(new WorkerMessage { Outcome = WorkerOutcome.Finished });
         }
         catch (OperationCanceledException)
@@ -78,14 +81,23 @@ public static partial class Worker
         }
 
         return false;
+
+        void AskWindow()
+        {
+            reporter.Send(new WorkerMessage { HoldsDrive = true });
+            goAhead.Task.Wait(stop.Token);
+        }
     }
 
-    /// <summary>Any byte from the window means "stop", and so does the window closing its end.</summary>
-    private static void WaitForStop(Stream window, CancellationTokenSource stop)
+    /// <summary>Everything from the window except "go ahead" means "stop", and so does the window closing its end.</summary>
+    private static void Listen(Stream window, TaskCompletionSource goAhead, CancellationTokenSource stop)
     {
         try
         {
-            window.ReadByte();
+            while (window.ReadByte() == GoAhead)
+            {
+                goAhead.TrySetResult();
+            }
         }
         catch (Exception error) when (error is IOException or ObjectDisposedException)
         {

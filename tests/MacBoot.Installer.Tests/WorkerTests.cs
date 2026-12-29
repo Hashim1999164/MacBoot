@@ -1,9 +1,12 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Runtime.Versioning;
 using System.Text;
 using MacBoot.Core;
 using MacBoot.Core.Drives;
+using MacBoot.Storage;
+using MacBoot.TestKit;
 
 namespace MacBoot.Installer.Tests;
 
@@ -86,7 +89,7 @@ public sealed class WorkerTests : IDisposable
             Assert.True(stop.WaitHandle.WaitOne(10_000));
             stop.ThrowIfCancellationRequested();
         });
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => WorkerClient.FollowAsync(_window, Request, new Callback(_ => cancel.Cancel()), cancel.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => WorkerClient.FollowAsync(_window, Request, Agree, new Callback(_ => cancel.Cancel()), cancel.Token));
         Assert.False(await serving);
     }
 
@@ -127,6 +130,74 @@ public sealed class WorkerTests : IDisposable
         Assert.Equal("worker-stopped", (await Assert.ThrowsAsync<MacBootException>(() => Follow())).Problem.Code);
     }
 
+    [Theory]
+    [InlineData("not json\n")]
+    [InlineData("null\n")]
+    [InlineData("[]\n")]
+    [InlineData("\n")]
+    [InlineData("{\"Outcome\":\"Finished\"}\n")]
+    [InlineData("{\"Outcome\":7}\n")]
+    [InlineData("{\"Outcome\":0")]
+    public async Task Words_that_make_no_sense_are_never_a_success(string line)
+    {
+        _ = Task.Run(() =>
+        {
+            InstallerRequest.Receive(_worker);
+            _worker.Write(Encoding.UTF8.GetBytes(line));
+            _worker.Dispose();
+        });
+        Assert.Equal("worker-stopped", (await Assert.ThrowsAsync<MacBootException>(() => Follow())).Problem.Code);
+    }
+
+    [Fact]
+    public async Task The_worker_goes_on_only_after_the_window_has_checked_the_drive()
+    {
+        var steps = new ConcurrentQueue<string>();
+        var serving = Task.Run(() => Worker.Serve(_worker, (_, askWindow, _, _) =>
+        {
+            steps.Enqueue("the worker holds the drive");
+            askWindow();
+            steps.Enqueue("the worker goes on");
+        }));
+        await WorkerClient.FollowAsync(_window, Request, () => steps.Enqueue("the window checks"), null, default).WaitAsync(TimeSpan.FromSeconds(20));
+        Assert.True(await serving);
+        Assert.Equal(["the worker holds the drive", "the window checks", "the worker goes on"], steps);
+    }
+
+    [Fact]
+    public async Task The_worker_stops_when_the_window_does_not_agree()
+    {
+        var wentOn = false;
+        var serving = Task.Run(() => Worker.Serve(_worker, (_, askWindow, _, _) =>
+        {
+            askWindow();
+            wentOn = true;
+        }));
+        var error = await Assert.ThrowsAsync<MacBootException>(() =>
+            WorkerClient.FollowAsync(_window, Request, () => throw new MacBootException(Problems.DriveChanged), null, default).WaitAsync(TimeSpan.FromSeconds(20)));
+        Assert.Equal("drive-changed", error.Problem.Code);
+
+        // This is how the window ends every conversation.
+        _window.Dispose();
+        Assert.False(await serving);
+        Assert.False(wentOn);
+    }
+
+    [Fact]
+    public async Task A_stop_just_before_the_go_ahead_wins()
+    {
+        using var cancel = new CancellationTokenSource();
+        var wentOn = false;
+        var serving = Task.Run(() => Worker.Serve(_worker, (_, askWindow, _, _) =>
+        {
+            askWindow();
+            wentOn = true;
+        }));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => WorkerClient.FollowAsync(_window, Request, cancel.Cancel, null, cancel.Token).WaitAsync(TimeSpan.FromSeconds(20)));
+        Assert.False(await serving);
+        Assert.False(wentOn);
+    }
+
     [Fact]
     public async Task Notes_from_the_worker_reach_the_log()
     {
@@ -157,8 +228,8 @@ public sealed class WorkerTests : IDisposable
     {
         var request = new InstallerRequest(Path.GetFullPath("Installer für \"macOS\"\n& mehr, 安装器 " + new string('器', 30_000)), new DriveIdentity(@"\\?\usbstor#disk&ven_x#1&0#{53f5}", "4C\\5 3\"", "Söme Drive", 62_026_416_128));
         InstallerRequest? received = null;
-        var serving = Task.Run(() => Worker.Serve(_worker, (what, _, _) => received = what));
-        await WorkerClient.FollowAsync(_window, request, null, default).WaitAsync(TimeSpan.FromSeconds(20));
+        var serving = Task.Run(() => Worker.Serve(_worker, (what, _, _, _) => received = what));
+        await WorkerClient.FollowAsync(_window, request, Agree, null, default).WaitAsync(TimeSpan.FromSeconds(20));
         Assert.True(await serving);
         Assert.Equal(request, received);
     }
@@ -173,7 +244,7 @@ public sealed class WorkerTests : IDisposable
             Assert.True(stop.WaitHandle.WaitOne(10_000));
             stop.ThrowIfCancellationRequested();
         });
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => WorkerClient.FollowAsync(_window, Request, null, cancel.Token).WaitAsync(TimeSpan.FromSeconds(20)));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => WorkerClient.FollowAsync(_window, Request, Agree, null, cancel.Token).WaitAsync(TimeSpan.FromSeconds(20)));
         Assert.False(await serving);
     }
 
@@ -189,11 +260,11 @@ public sealed class WorkerTests : IDisposable
     [InlineData("{\"Installer\":\"/a.pkg\",\"Drive\":{\"DevicePath\":\"x\",\"Model\":\"\",\"Size\":1}}")]
     [InlineData("{\"Installer\":\"/a.pkg\",\"Drive\":{\"DevicePath\":\"x\",\"Serial\":\"\",\"Model\":\"\",\"Size\":0}}")]
     [InlineData("{\"Installer\":\"/a.pkg\",\"Drive\":{\"DevicePath\":\"x\",\"Serial\":\"\",\"Model\":\"\",\"Size\":\"1\"}}")]
-    public async Task An_incomplete_request_is_refused_before_the_job_starts(string line)
+    public async Task An_incomplete_request_is_refused_before_the_job_starts(string request)
     {
-        _window.Write(Encoding.UTF8.GetBytes(line + "\n"));
+        _window.Write([(byte)request.Length, 0, 0, 0, .. Encoding.UTF8.GetBytes(request)]);
         var started = false;
-        Assert.False(await Task.Run(() => Worker.Serve(_worker, (_, _, _) => started = true)));
+        Assert.False(await Task.Run(() => Worker.Serve(_worker, (_, _, _, _) => started = true)));
         Assert.False(started);
         _worker.Dispose();
         using var reader = new StreamReader(_window);
@@ -201,12 +272,21 @@ public sealed class WorkerTests : IDisposable
     }
 
     [Fact]
-    public void A_request_without_an_end_is_refused()
+    public void A_request_that_ends_too_early_or_never_is_refused()
     {
-        Assert.Throws<InvalidDataException>(() => InstallerRequest.Receive(new MemoryStream("{\"Installer\":"u8.ToArray())));
-        var endless = new MemoryStream(new byte[2 * InstallerRequest.MaxLength]);
-        Assert.Throws<InvalidDataException>(() => InstallerRequest.Receive(endless));
-        Assert.InRange(endless.Position, 1, InstallerRequest.MaxLength + 1);
+        var whole = new MemoryStream();
+        Request.Send(whole);
+        for (var length = 0; length < whole.Length; length++)
+        {
+            Assert.Throws<EndOfStreamException>(() => InstallerRequest.Receive(new MemoryStream(whole.ToArray()[..length])));
+        }
+
+        foreach (var length in new[] { int.MinValue, -1, 0, InstallerRequest.MaxLength + 1, int.MaxValue })
+        {
+            var request = new MemoryStream([.. BitConverter.GetBytes(length), .. new byte[2 * InstallerRequest.MaxLength]]);
+            Assert.Throws<InvalidDataException>(() => InstallerRequest.Receive(request));
+            Assert.Equal(sizeof(int), request.Position);
+        }
     }
 
     [Theory]
@@ -231,15 +311,16 @@ public sealed class WorkerTests : IDisposable
     [SupportedOSPlatform("windows10.0")]
     public async Task A_second_process_receives_the_request_and_answers()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), "Needs Windows.");
-        Assert.SkipUnless(Environment.IsPrivilegedProcess || Environment.GetEnvironmentVariable("MACBOOT_TEST_ELEVATION") == "1",
-            "Windows would ask for administrator rights. Set MACBOOT_TEST_ELEVATION=1 to run this test anyway.");
+        SkipUnlessItMayStartTheWorker();
+        var windows = new FakeWindows();
         var file = Path.GetTempFileName();
+        windows.Files[file] = null;
         try
         {
             await File.WriteAllTextAsync(file, "This is not an installer.");
+            using var drive = new ConnectedDrives(windows).Hold(windows.PlugIn().Identity, file);
             var watch = Stopwatch.StartNew();
-            var error = await Assert.ThrowsAsync<MacBootException>(() => WorkerClient.RunAsync(Request with { Installer = file }, null, default));
+            var error = await Assert.ThrowsAsync<MacBootException>(() => WorkerClient.RunAsync(drive, file, null, default));
             Assert.Equal("not-a-package", error.Problem.Code);
             Assert.True(watch.Elapsed < TimeSpan.FromSeconds(30));
         }
@@ -249,53 +330,67 @@ public sealed class WorkerTests : IDisposable
         }
     }
 
-    private Task<bool> Serve(Action<IProgress<BuildProgress>, CancellationToken> job) => Task.Run(() => Worker.Serve(_worker, (_, progress, stop) => job(progress, stop)));
+    [Fact]
+    [SupportedOSPlatform("windows10.0")]
+    public async Task Another_program_that_connects_first_learns_nothing_and_is_sent_away()
+    {
+        SkipUnlessItMayStartTheWorker();
+        var file = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(file, "This is not an installer.");
+            var name = Worker.PipePrefix + Guid.NewGuid().ToString("N");
+            var running = WorkerClient.RunAsync(name, Request with { Installer = file }, Agree, null, default);
+            await using var stranger = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
+            if (Environment.IsPrivilegedProcess || Wine.IsRunning)
+            {
+                // Under Wine, every program has the rights of an administrator, whatever it says about itself.
+                await stranger.ConnectAsync(5000);
+                Assert.Equal(0, await ReadAsync(stranger));
+            }
+            else
+            {
+                await Assert.ThrowsAsync<UnauthorizedAccessException>(() => stranger.ConnectAsync(5000));
+            }
 
-    private Task Follow(Action<BuildProgress>? progress = null) => WorkerClient.FollowAsync(_window, Request, new Callback(progress ?? (_ => { })), default).WaitAsync(TimeSpan.FromSeconds(20));
+            // The worker's own turn comes after that.
+            Assert.Equal("not-a-package", (await Assert.ThrowsAsync<MacBootException>(() => running)).Problem.Code);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+
+        static async Task<int> ReadAsync(Stream stranger)
+        {
+            try
+            {
+                return await stranger.ReadAsync(new byte[1]).AsTask().WaitAsync(TimeSpan.FromSeconds(20));
+            }
+            catch (IOException)
+            {
+                return 0;
+            }
+        }
+    }
+
+    private static void Agree()
+    {
+    }
+
+    private static void SkipUnlessItMayStartTheWorker()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Needs Windows.");
+        Assert.SkipUnless(Environment.IsPrivilegedProcess || Environment.GetEnvironmentVariable("MACBOOT_TEST_ELEVATION") == "1",
+            "Windows would ask for administrator rights. Set MACBOOT_TEST_ELEVATION=1 to run this test anyway.");
+    }
+
+    private Task<bool> Serve(Action<IProgress<BuildProgress>, CancellationToken> job) => Task.Run(() => Worker.Serve(_worker, (_, _, progress, stop) => job(progress, stop)));
+
+    private Task Follow(Action<BuildProgress>? progress = null) => WorkerClient.FollowAsync(_window, Request, Agree, new Callback(progress ?? (_ => { })), default).WaitAsync(TimeSpan.FromSeconds(20));
 
     private sealed class Callback(Action<BuildProgress> action) : IProgress<BuildProgress>
     {
         public void Report(BuildProgress value) => action(value);
-    }
-
-    /// <summary>One end of a two-way connection, made of two one-way pipes.</summary>
-    private sealed class Duplex(PipeStream input, PipeStream output) : Stream
-    {
-        public override bool CanRead => true;
-
-        public override bool CanSeek => false;
-
-        public override bool CanWrite => true;
-
-        public override long Length => throw new NotSupportedException();
-
-        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
-
-        public static (Duplex Window, Duplex Worker) CreatePair()
-        {
-            var toWorker = new AnonymousPipeServerStream(PipeDirection.Out);
-            var toWindow = new AnonymousPipeServerStream(PipeDirection.In);
-            return (new Duplex(toWindow, toWorker), new Duplex(new AnonymousPipeClientStream(PipeDirection.In, toWorker.ClientSafePipeHandle),
-                new AnonymousPipeClientStream(PipeDirection.Out, toWindow.ClientSafePipeHandle)));
-        }
-
-        public override void Flush() => output.Flush();
-
-        public override int Read(byte[] buffer, int offset, int count) => input.Read(buffer, offset, count);
-
-        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) => input.ReadAsync(buffer, cancellationToken);
-
-        public override void Write(byte[] buffer, int offset, int count) => output.Write(buffer, offset, count);
-
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-
-        public override void SetLength(long value) => throw new NotSupportedException();
-
-        protected override void Dispose(bool disposing)
-        {
-            output.Dispose();
-            input.Dispose();
-            base.Dispose(disposing);
-        }
     }
 }

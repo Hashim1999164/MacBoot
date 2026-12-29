@@ -22,7 +22,7 @@ MacBoot.Filesystems --------> MacBoot.Core <------'
 | `Filesystems` | GUID partition table, FAT32, HFS+ | |
 | `Packages` | Recognises Apple's packages and opens everything inside them | write anything |
 | `Verification` | Reads a finished drive and compares it with what should be on it | trust the code that wrote it |
-| `Storage` | The only project that talks to disks. Windows only. | know what's being written |
+| `Storage` | The only project that talks to disks, and to Windows directly. Windows only. | know what's being written |
 | `Installer` | Puts it all together: what goes on a drive, in which order, and the process with administrator rights | |
 
 Catalog and Downloader follow when there is code for them.
@@ -45,9 +45,9 @@ There are several independent layers, because this is the mistake that must not 
 
 1. **`DriveSafety.Judge`** in Core is the only place that says yes or no. It needs every fact about a drive. One missing fact is a no.
 2. **`ConnectedDrives`** collects the facts and finds the disks that Windows starts from, that Windows and MacBoot run from, and that hold the installer. If that isn't certain, no drive is offered at all.
-3. **`ConfirmedDrive`** is the only way to open a disk for writing. It takes the identity of the drive the user confirmed: device path, serial number, model and size. It looks the drive up again, judges it again, and compares it again through the very handle it's going to write with.
-4. It also holds on to the drive from the moment it was confirmed. Windows drops that handle when the drive is unplugged, so a drive that was swapped for an identical one is noticed.
-5. **The card in a card reader** can be swapped without that, because path, name and serial number belong to the reader. But the reader reports it, and Windows counts these reports. MacBoot compares the count before every single write. A loose connection raises the count too. Then MacBoot stops without need, which does no harm.
+3. **`HeldDrive`** keeps a drive from being swapped unnoticed. MacBoot takes hold of the drive before it asks the user to confirm it, and the question shows what was read after that. Windows drops the hold when the drive is unplugged, so another drive in the same port is noticed, even one with the same name, size and serial number.
+4. `HeldDrive` is also the only way to open a disk for writing. It looks the drive up again, judges it again, and compares its device path, serial number, model and size again, the last time through the very handle it's going to write with.
+5. **The card in a card reader** can be swapped while the hold lasts, because path, name and serial number belong to the reader. But the reader reports it, and Windows counts these reports. MacBoot compares the count before every single write. A loose connection raises the count too. Then MacBoot stops without need, which does no harm.
 6. **Locks:** every volume on the drive is locked first. Windows refuses the lock while any file on it is open, and MacBoot never forces it.
 
 ## The process with administrator rights
@@ -56,20 +56,29 @@ The window runs without administrator rights. To write a drive, MacBoot starts i
 
 ```text
 window                                            worker (administrator)
+  | holds the drive, asks the user to confirm it      |
+  |                                                   |
   | start again as administrator, with a pipe's name  |
   |-------------------------------------------------->|
   | the request: installer, identity of the drive     |
   |-------------------------------------------------->|
-  |                                                   | checks both again, does the job
+  |                                                   | checks both again, holds the drive too
+  |<--------------------------------------------------|
+  | is it still the same drive for the window?        |
+  | then one byte: "go ahead"                         |
+  |-------------------------------------------------->|
+  |                                                   | does the job
   |<--------------------------------------------------|
   | progress, notes for the log, how it ended         |
-  | one byte means "stop"                             |
+  | any other byte, at any time: "stop"               |
   |-------------------------------------------------->|
 ```
 
 - The worker can do one thing: put an installer signed by Apple on a removable USB drive. It takes no other commands.
 - Everything in the request is checked again, as if the window couldn't be trusted.
-- If the window disappears, the worker stops. If the worker disappears, the window says so. Neither ever turns into "finished".
+- The drive could be swapped while Windows asks for permission, and the worker starts too late to see that. That's why it waits for "go ahead". For a moment both processes hold the drive, so it's certain that they mean the same one.
+- What the worker says is believed. So only programs with administrator rights can open the pipe, and the window sends away every process except the one it started.
+- If the window disappears, the worker stops. If the worker disappears or says something that makes no sense, the window says so. None of this ever turns into "finished".
 - The request goes through the pipe because Windows limits the length of a command line for programs started this way.
 
 The worker also keeps the PC from going to sleep. This is all in `Worker.cs`, `WorkerClient.cs`, `InstallerRequest.cs` and `InstallerJob.cs`.

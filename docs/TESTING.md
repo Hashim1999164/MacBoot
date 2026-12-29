@@ -98,6 +98,12 @@ dotnet publish tests/MacBoot.Storage.Tests -r win-x64 --self-contained -o artifa
 wine artifacts/storage-tests/MacBoot.Storage.Tests.exe
 ```
 
+On a Mac with Apple silicon, about every fifth run of `MacBoot.Installer.Tests` freezes under Wine while it starts the second process: .NET tries to pause all threads and never succeeds. Set these three before starting Wine. They make .NET pause less often, and eight runs in a row went through:
+
+```bash
+export DOTNET_TieredCompilation=0 DOTNET_gcConcurrent=0 DOTNET_GCgen0size=0x20000000
+```
+
 **Wine gives Windows programs access to the drives of the computer it runs on.** Never run anything under Wine that opens a drive for writing.
 
 | Works under Wine 11.23 | Doesn't |
@@ -105,7 +111,7 @@ wine artifacts/storage-tests/MacBoot.Storage.Tests.exe
 | Reading and writing whole sectors past 4 GB, in a file | Listing disks: Device Manager error 46, "no such registry key" |
 | Error codes, paths, the volume of a file | Finding out which disk the PC started from |
 | Starting and stopping to watch for drives | Asking for administrator rights: Wine doesn't ask |
-| Starting the second process, the pipe, request and answer | |
+| Starting the second process, the pipe and who may open it, request and answer | |
 
 So these have never run on anything real: what Windows says about real disks, locking volumes, writing to a drive, ejecting, and Windows's question about administrator rights.
 
@@ -118,7 +124,8 @@ Everything on the drive is lost. Use one that holds nothing you need, and unplug
 3. Unplug a drive in the middle of writing. MacBoot has to say so in plain words, and must not say that the drive is finished.
 4. Open a file on the drive in another program and try to erase it. MacBoot has to refuse.
 5. With a card reader and two cards of the same size: swap the cards while MacBoot checks the installer, and in another run while it writes. MacBoot has to stop, and the second card has to be untouched.
-6. Let MacBoot check an installer for several minutes with a stick that Windows puts to sleep in the meantime. If MacBoot then says that the drive was swapped, that's a false alarm, and it has to be fixed.
+6. With two sticks of the same model: swap them while Windows asks for permission, and in another run while MacBoot checks the installer. MacBoot has to say that this isn't the drive that was confirmed.
+7. Let MacBoot check an installer for several minutes with a stick that Windows puts to sleep in the meantime. If MacBoot then says that the drive was swapped, that's a false alarm, and it has to be fixed.
 
 ## Testing on a real Mac
 

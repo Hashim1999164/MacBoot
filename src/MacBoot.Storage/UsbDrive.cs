@@ -4,7 +4,7 @@ using Windows.Win32;
 
 namespace MacBoot.Storage;
 
-/// <summary>A USB drive that's open for writing, with all of its volumes locked. Only <see cref="ConfirmedDrive"/> can make one.</summary>
+/// <summary>A USB drive that's open for writing, with all of its volumes locked. Only <see cref="HeldDrive"/> can make one.</summary>
 public sealed class UsbDrive : BlockDevice
 {
     private readonly IDeviceHandle _disk;

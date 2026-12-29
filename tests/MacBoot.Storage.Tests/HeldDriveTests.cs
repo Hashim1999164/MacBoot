@@ -4,7 +4,7 @@ using MacBoot.TestKit;
 
 namespace MacBoot.Storage.Tests;
 
-public class ConfirmedDriveTests
+public class HeldDriveTests
 {
     private const string Installer = @"C:\InstallAssistant.pkg";
     private readonly FakeWindows _windows = new();
@@ -341,7 +341,7 @@ public class ConfirmedDriveTests
 
     private static string Refusal(Action action) => Assert.Throws<MacBootException>(action).Problem.Code;
 
-    private ConfirmedDrive Hold(DriveIdentity identity, int patience = 0)
+    private HeldDrive Hold(DriveIdentity identity, int patience = 0)
     {
         var hold = new ConnectedDrives(_windows).Hold(identity, Installer);
         hold.Patience = TimeSpan.FromMilliseconds(patience);

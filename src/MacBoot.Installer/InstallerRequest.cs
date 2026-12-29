@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using MacBoot.Core;
@@ -11,29 +12,33 @@ public sealed record InstallerRequest(string Installer, DriveIdentity Drive)
     /// <summary>More than the longest path Windows allows, with every character written as "\uXXXX".</summary>
     internal const int MaxLength = 256 * 1024;
 
-    /// <summary>Sends this as one line. JSON writes a line break inside a text as "\n", so there's never a second one.</summary>
+    /// <summary>Sends the length first, so that the worker knows where the request ends and the window's answers begin.</summary>
     internal void Send(Stream worker)
     {
-        worker.Write([.. JsonSerializer.SerializeToUtf8Bytes(this, WorkerJson.Default.InstallerRequest), (byte)'\n']);
+        var request = JsonSerializer.SerializeToUtf8Bytes(this, WorkerJson.Default.InstallerRequest);
+        var length = new byte[sizeof(int)];
+        BinaryPrimitives.WriteInt32LittleEndian(length, request.Length);
+        worker.Write([.. length, .. request]);
         worker.Flush();
     }
 
-    /// <summary>Reads one line and nothing behind it, because the next byte already means "stop".</summary>
     internal static InstallerRequest Receive(Stream window)
     {
-        var line = new MemoryStream();
-        for (int next; (next = window.ReadByte()) != '\n'; line.WriteByte((byte)next))
+        var length = new byte[sizeof(int)];
+        window.ReadExactly(length);
+        var size = BinaryPrimitives.ReadInt32LittleEndian(length);
+        if (size is <= 0 or > MaxLength)
         {
-            if (next < 0 || line.Length == MaxLength)
-            {
-                throw new InvalidDataException("The request ends too early or is too long.");
-            }
+            throw new InvalidDataException($"A request can't be {size} bytes long.");
         }
 
+        var request = new byte[size];
+        window.ReadExactly(request);
+
         // JSON can leave out any part of this, whatever the types promise.
-        return JsonSerializer.Deserialize(line.GetBuffer().AsSpan(0, (int)line.Length), WorkerJson.Default.InstallerRequest) is
-            { Installer: { Length: > 0 } installer, Drive: { DevicePath.Length: > 0, Serial: not null, Model: not null, Size: > 0 } } request && Path.IsPathFullyQualified(installer)
-            ? request
+        return JsonSerializer.Deserialize(request, WorkerJson.Default.InstallerRequest) is
+            { Installer: { Length: > 0 } installer, Drive: { DevicePath.Length: > 0, Serial: not null, Model: not null, Size: > 0 } } complete && Path.IsPathFullyQualified(installer)
+            ? complete
             : throw new InvalidDataException("The request is incomplete.");
     }
 }
@@ -41,6 +46,9 @@ public sealed record InstallerRequest(string Installer, DriveIdentity Drive)
 /// <summary>One line from the worker to the window.</summary>
 internal sealed record WorkerMessage
 {
+    /// <summary>The worker holds the drive and waits for the window's answer.</summary>
+    public bool? HoldsDrive { get; init; }
+
     public BuildProgress? Progress { get; init; }
 
     public string? Log { get; init; }

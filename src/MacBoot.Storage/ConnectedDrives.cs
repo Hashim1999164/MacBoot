@@ -58,10 +58,10 @@ public sealed class ConnectedDrives
     }
 
     /// <summary>
-    /// Takes hold of the drive the user agreed to erase, after checking again that it's that drive and that it may be
-    /// erased. Nothing is written yet.
+    /// Takes hold of a drive, after checking again that it's the chosen one and that it may be erased. Nothing is written.
+    /// While it's held, Windows may refuse to eject the drive.
     /// </summary>
-    public ConfirmedDrive Hold(DriveIdentity confirmed, string installer) => new(_api, this, confirmed, installer);
+    public HeldDrive Hold(DriveIdentity chosen, string installer) => new(_api, this, chosen, installer);
 
     /// <summary>Calls back whenever a drive may have come or gone, until the result is disposed.</summary>
     public IDisposable Watch(Action changed) => _api.Watch(changed);
