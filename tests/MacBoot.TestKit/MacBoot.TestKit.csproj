@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../../src/MacBoot.Packages/MacBoot.Packages.csproj" />
+    <ProjectReference Include="../../src/MacBoot.Storage/MacBoot.Storage.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="MacBoot.Packages.Tests" />

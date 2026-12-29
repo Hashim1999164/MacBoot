@@ -1,0 +1,174 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using MacBoot.Core;
+using MacBoot.Core.Drives;
+using Windows.Win32;
+
+namespace MacBoot.Storage;
+
+/// <summary>
+/// The drive the user agreed to erase. This is the only way to get write access to a disk, and it trusts nothing that
+/// was found out earlier: the drive is looked up, judged and compared once more, the last time through the same handle
+/// that will be written to.
+/// </summary>
+public sealed class ConfirmedDrive : IDisposable
+{
+    private readonly IDiskApi _api;
+    private readonly ConnectedDrives _drives;
+    private readonly DriveIdentity _confirmed;
+    private readonly string _installer;
+    private readonly IDeviceHandle _hold;
+
+    internal ConfirmedDrive(IDiskApi api, ConnectedDrives drives, DriveIdentity confirmed, string installer)
+    {
+        (_api, _drives, _confirmed, _installer) = (api, drives, confirmed, installer);
+        Find();
+        try
+        {
+            // Windows drops this handle when the drive is unplugged. So as long as it answers, the drive was never
+            // swapped, not even for one that looks exactly the same.
+            _hold = api.Open(confirmed.DevicePath, DeviceAccess.Query);
+        }
+        catch (Win32Exception error)
+        {
+            throw WindowsError.Explain(error, Problems.DriveGone);
+        }
+    }
+
+    public long Size => _confirmed.Size;
+
+    /// <summary>How long to wait for other programs to let go of the drive.</summary>
+    internal TimeSpan Patience { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// Opens the drive for writing and keeps every other program off it. Nothing has been written when this returns or
+    /// fails. After it returns, writing erases the drive.
+    /// </summary>
+    public UsbDrive OpenForErasing(CancellationToken cancel)
+    {
+        var number = Find().Number!.Value;
+        var volumes = new Dictionary<string, IDeviceHandle>();
+        IDeviceHandle? disk = null;
+        try
+        {
+            // This time the answers come from the disk that's about to be written. The number is what connects it to the
+            // confirmed device path, and Windows doesn't give a number to another disk while the first one is connected.
+            disk = Patiently(() => OpenDisk(number), Problems.DriveBlocked, cancel);
+            var opened = DiskQuestions.Describe(disk, _confirmed.DevicePath) with { Volumes = [] };
+            Require(opened);
+            if (opened.Number != number || DiskQuestions.NumberOf(_hold) != number)
+            {
+                throw new MacBootException(Problems.DriveChanged);
+            }
+
+            // Windows refuses writes to any part of a disk that belongs to a volume in use. Another volume can turn up
+            // while the first ones are being locked, so this goes on until there are no new ones.
+            while (_drives.VolumesOn(number).FirstOrDefault(volume => !volumes.ContainsKey(volume)) is { } volume)
+            {
+                volumes.Add(volume, Lock(volume, cancel));
+            }
+
+            return new UsbDrive(disk, volumes.Values, _confirmed.Size, opened.SectorSize!.Value);
+        }
+        catch (Exception error)
+        {
+            foreach (var volume in volumes.Values)
+            {
+                volume.Dispose();
+            }
+
+            disk?.Dispose();
+            if (error is Win32Exception windows)
+            {
+                throw WindowsError.Explain(windows, Problems.DriveBlocked);
+            }
+
+            throw;
+        }
+    }
+
+    public void Dispose() => _hold.Dispose();
+
+    private DriveFacts Find()
+    {
+        var found = _drives.Scan().FirstOrDefault(drive => drive.DevicePath == _confirmed.DevicePath) ?? throw new MacBootException(Problems.DriveGone);
+        Require(found);
+        return found;
+    }
+
+    private void Require(DriveFacts drive)
+    {
+        if (drive.Identity is { } identity && identity != _confirmed)
+        {
+            throw new MacBootException(Problems.DriveChanged);
+        }
+
+        switch (DriveSafety.Judge(drive, _drives.FindDisksInUse(_installer)))
+        {
+            case DriveVerdict.Usable:
+                return;
+            case DriveVerdict.WriteProtected:
+                throw new MacBootException(Problems.DriveWriteProtected);
+            case var verdict:
+                Log.Write($"The drive was refused: {verdict}");
+                throw new MacBootException(Problems.DriveNotAllowed);
+        }
+    }
+
+    private IDeviceHandle OpenDisk(uint number)
+    {
+        // This is the name Microsoft documents for raw access. Opening it alone keeps a second program from writing to
+        // the drive at the same time.
+        var path = $@"\\.\PhysicalDrive{number}";
+        try
+        {
+            return _api.Open(path, DeviceAccess.ReadWriteAlone);
+        }
+        catch (Win32Exception error) when (error.NativeErrorCode == WindowsError.SharingViolation)
+        {
+            // Some Windows services hold on to a drive without writing to it, which Rufus also ran into. The volume locks
+            // and the final check of everything written still protect the result.
+            return _api.Open(path, DeviceAccess.ReadWrite);
+        }
+    }
+
+    private IDeviceHandle Lock(string volume, CancellationToken cancel)
+    {
+        var handle = Patiently(() => _api.Open(volume, DeviceAccess.ReadWrite), Problems.DriveBusy, cancel);
+        try
+        {
+            // The lock fails while anything on the volume is open, and it's never forced. That also protects drives in
+            // ways no list of rules covers: whatever uses this one may be a file the user still needs.
+            Patiently(() => handle.Ask(PInvoke.FSCTL_LOCK_VOLUME), Problems.DriveBusy, cancel);
+            handle.Ask(PInvoke.FSCTL_DISMOUNT_VOLUME);
+            return handle;
+        }
+        catch
+        {
+            handle.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Virus scanners and Explorer often hold a drive for a moment, so a refusal isn't final right away.</summary>
+    private T Patiently<T>(Func<T> attempt, Problem refused, CancellationToken cancel)
+    {
+        for (var watch = Stopwatch.StartNew(); ;)
+        {
+            try
+            {
+                return attempt();
+            }
+            catch (Win32Exception error) when (error.NativeErrorCode is WindowsError.AccessDenied or WindowsError.SharingViolation)
+            {
+                if (watch.Elapsed >= Patience)
+                {
+                    throw new MacBootException(refused, error);
+                }
+
+                cancel.WaitHandle.WaitOne(TimeSpan.FromMilliseconds(Math.Min(250, Patience.TotalMilliseconds)));
+                cancel.ThrowIfCancellationRequested();
+            }
+        }
+    }
+}

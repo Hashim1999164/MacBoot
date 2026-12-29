@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all" />
+    <ProjectReference Include="../MacBoot.Core/MacBoot.Core.csproj" />
+    <InternalsVisibleTo Include="MacBoot.TestKit" />
+    <InternalsVisibleTo Include="MacBoot.Storage.Tests" />
+    <InternalsVisibleTo Include="MacBoot.Installer.Tests" />
+  </ItemGroup>
+</Project>
