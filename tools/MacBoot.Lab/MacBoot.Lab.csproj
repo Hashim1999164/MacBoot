@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/MacBoot.Installer/MacBoot.Installer.csproj" />
+    <ProjectReference Include="../../src/MacBoot.Storage/MacBoot.Storage.csproj" />
+  </ItemGroup>
+</Project>

@@ -16,4 +16,7 @@
     <Project Path="tests/MacBoot.Storage.Tests/MacBoot.Storage.Tests.csproj" />
     <Project Path="tests/MacBoot.TestKit/MacBoot.TestKit.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/MacBoot.Lab/MacBoot.Lab.csproj" />
+  </Folder>
 </Solution>

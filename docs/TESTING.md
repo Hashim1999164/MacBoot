@@ -1,0 +1,130 @@
+# Testing
+
+## Everyday tests
+
+```bash
+dotnet test
+```
+
+They run on Windows, macOS and Linux, need no internet, no administrator rights and none of Apple's files, and take a few seconds. Each test project is also a program, which is handy where `dotnet test` can't run:
+
+```bash
+dotnet run --project tests/MacBoot.Packages.Tests
+```
+
+| Project | What it proves |
+| --- | --- |
+| `MacBoot.Rules.Tests` | The rules in [CLAUDE.md](../CLAUDE.md) marked **[test]** hold for the whole app |
+| `MacBoot.Core.Tests` | Sizes, checksums, property lists, and every combination of facts about a drive |
+| `MacBoot.Filesystems.Tests` | Partition tables, FAT32 and HFS+, read back by MacBoot and by DiscUtils; the order of names as measured on a Mac |
+| `MacBoot.Packages.Tests` | Packages, disk images and compression, including damaged and hostile ones |
+| `MacBoot.Installer.Tests` | A whole drive made in memory from a small package: written, checked, damaged on purpose, cancelled; the second process |
+| `MacBoot.Storage.Tests` | Which drives are offered, what happens when one changes, locking, errors. Uses a make-believe Windows. |
+
+`MacBoot.TestKit` makes the small packages, drives and the make-believe Windows. Nothing in it can get into the app: a rule test checks which projects the app uses.
+
+The test runner is Microsoft's and may send usage data to Microsoft. MacBoot itself never does. To turn it off, set `DOTNET_CLI_TELEMETRY_OPTOUT=1` and `TESTINGPLATFORM_TELEMETRY_OPTOUT=1`.
+
+## What each kind of test can't prove
+
+| Kind | Can't prove |
+| --- | --- |
+| Small packages made for the tests | that Apple's real ones look the same |
+| Real packages, image files, Apple's tools | that a Mac starts from the drive |
+| The make-believe Windows | that the real one gives the same answers |
+| Wine | anything about disks, see below |
+| A drive that passes MacBoot's own check | that a Mac starts from it |
+| One Mac starting from one drive | that other models do |
+
+## With Apple's real installers
+
+`tools/MacBoot.Lab` is a tool for developers. It writes image files only and has no code that opens a disk for writing.
+
+```bash
+dotnet run --project tools/MacBoot.Lab -- identify InstallAssistant.pkg
+```
+
+```bash
+dotnet run -c Release --project tools/MacBoot.Lab -- image InstallAssistant.pkg installer.img 16000000000
+```
+
+The second command does everything that MacBoot does with a drive, and then checks the result. On a Mac, Apple's tools can check it as well:
+
+```bash
+tools/check-image.sh installer.img
+```
+
+Never put a package or an image into the repository.
+
+### Results so far
+
+| Date | What | Result |
+| --- | --- | --- |
+| 30 December 2026 | `identify` on 11.7.11, 12.7.6, 13.7.8, 14.8.10, 15.8.5, 26.7.5, 27.3.1 | version, build and app are right, Apple's signature is accepted |
+| 30 December 2026 | the app of 11.7.11, 15.8.5 and 26.7.5, unpacked by MacBoot and by Python | same contents, byte for byte |
+| 30 December 2026 | `startup` on the six Intel versions | every startup file matches Apple's signed manifest |
+| 30 December 2026 | `partial` images of 11.7.11, 15.8.5 and 26.7.5, checked with `fsck_hfs`, `fsck_msdos`, `bless`, `codesign` on macOS 27.2.1 | all accepted |
+| 30 December 2026 | `MacBoot.Storage.Tests` and `MacBoot.Installer.Tests` as Windows programs under Wine 11.23 | all pass, listing disks is skipped |
+| | `image` with a complete package | **not done yet** |
+| | anything on a real Windows PC or a real USB drive | **not done yet** |
+
+## On Windows
+
+`MacBoot.Storage.Tests` and `MacBoot.Installer.Tests` have a few tests that only run on Windows. They ask about disks but never open one for writing, and use ordinary files for reading and writing.
+
+One test starts a second process with administrator rights. It skips itself unless the tests already have them, because Windows would ask. To see that question, run it like this from a normal account:
+
+```powershell
+$env:MACBOOT_TEST_ELEVATION = "1"; dotnet test tests/MacBoot.Installer.Tests
+```
+
+This shows what MacBoot thinks of every drive in the PC, and changes nothing:
+
+```bash
+dotnet run --project tools/MacBoot.Lab -- drives
+```
+
+`.github/workflows/ci.yml` runs all tests on a real Windows for every change, as soon as the project is on GitHub. It hasn't run yet.
+
+### Wine
+
+Wine can run the tests on a Mac or Linux PC. It's good for catching mistakes in calls to Windows, and not for anything about disks.
+
+```bash
+dotnet publish tests/MacBoot.Storage.Tests -r win-x64 --self-contained -o artifacts/storage-tests
+```
+
+```bash
+wine artifacts/storage-tests/MacBoot.Storage.Tests.exe
+```
+
+**Wine gives Windows programs access to the drives of the computer it runs on.** Never run anything under Wine that opens a drive for writing.
+
+| Works under Wine 11.23 | Doesn't |
+| --- | --- |
+| Reading and writing whole sectors past 4 GB, in a file | Listing disks: Device Manager error 46, "no such registry key" |
+| Error codes, paths, the volume of a file | Finding out which disk the PC started from |
+| Starting and stopping to watch for drives | Asking for administrator rights: Wine doesn't ask |
+| Starting the second process, the pipe, request and answer | |
+
+So these have never run on anything real: what Windows says about real disks, locking volumes, writing to a drive, ejecting, and Windows's question about administrator rights.
+
+## Testing on a real USB drive
+
+Everything on the drive is lost. Use one that holds nothing you need, and unplug all others first.
+
+1. Make a drive with MacBoot. Note the drive's model and size, how long it took, and the log.
+2. Unplug it, plug it in again, and compare it with the package once more.
+3. Unplug a drive in the middle of writing. MacBoot has to say so in plain words, and must not say that the drive is finished.
+4. Open a file on the drive in another program and try to erase it. MacBoot has to refuse.
+
+## Testing on a real Mac
+
+1. Note the exact model: Apple menu, About This Mac.
+2. If it has a [T2 chip](https://support.apple.com/103265), allow starting from external media in [Startup Security Utility](https://support.apple.com/102522).
+3. Shut the Mac down and plug the drive in.
+4. Hold the Option (⌥) key while turning it on. On a Mac with Apple silicon, hold the power button instead.
+5. Does the drive appear, with the right name and icon? Take a photo.
+6. Choose it. Does the installer's window open? Take a photo.
+7. Only go on with a Mac that may be erased: does macOS install completely?
+8. Add a line to the [hardware log](COMPATIBILITY.md#hardware-log), also when it failed. If it stops early, hold Command-V while starting and photograph the last lines of text.
