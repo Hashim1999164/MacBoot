@@ -22,7 +22,8 @@ public class InstallerJobTests
         var package = new SyntheticInstaller(wrapped: true).Build();
         Run(package, stick, null, default);
 
-        // Windows is told to look at the drive only after everything was written and read back.
+        // Whether the drive can be erased is tried out before the installer is checked. And in the end, Windows is told to look
+        // at the drive only after everything was written and read back.
         var steps = _windows.History.Aggregate(new List<string>(), (list, step) =>
         {
             if (list.LastOrDefault() != step)
@@ -32,7 +33,8 @@ public class InstallerJobTests
 
             return list;
         });
-        Assert.Equal(["open disk 2 alone", "lock E:", "dismount E:", "write to disk 2", "look at disk 2 again", "unlock E:", "close disk 2"], steps);
+        string[] before = ["open disk 2 alone", "lock E:", "dismount E:"], after = ["look at disk 2 again", "unlock E:", "close disk 2"];
+        Assert.Equal([.. before, .. after, .. before, "write to disk 2", .. after], steps);
 
         // Checked once more from outside, against a package that's opened afresh.
         using var again = SyntheticInstaller.Open(package);
@@ -42,13 +44,27 @@ public class InstallerJobTests
     }
 
     [Fact]
-    public void Nothing_is_opened_for_writing_when_the_installer_is_damaged()
+    public void Nothing_is_written_when_the_installer_is_damaged()
     {
         var stick = _windows.PlugIn(size: StickSize);
         var package = new SyntheticInstaller(wrapped: true).Build();
         package[package.Length / 2] ^= 1;
         Assert.Throws<MacBootException>(() => Run(package, stick, null, default));
-        Assert.Empty(_windows.History);
+        Assert.Empty(stick.Contents.Writes);
+        Assert.Single(_windows.History, step => step.StartsWith("open", StringComparison.Ordinal));
+        Assert.Equal("close disk 2", _windows.History[^1]);
+    }
+
+    [Fact]
+    public void A_drive_that_cannot_be_erased_is_refused_before_the_minutes_that_checking_the_installer_takes()
+    {
+        var stick = _windows.PlugIn(size: StickSize);
+        _windows.Volumes.Single(volume => volume.Letter == "E:").WriteError = 19;
+        var progress = new Recorder();
+        var error = Assert.Throws<MacBootException>(() => Run(new SyntheticInstaller(wrapped: true).Build(), stick, progress, default));
+        Assert.Equal("drive-write-protected", error.Problem.Code);
+        Assert.Empty(progress.Reports);
+        Assert.Empty(stick.Contents.Writes);
     }
 
     [Fact]
@@ -84,7 +100,7 @@ public class InstallerJobTests
     [InlineData(BuildStage.CheckingInstaller, false)]
     [InlineData(BuildStage.WritingFiles, true)]
     [InlineData(BuildStage.VerifyingDrive, true)]
-    public void Cancelling_stops_the_job_and_lets_go_of_the_stick(BuildStage stage, bool opened)
+    public void Cancelling_stops_the_job_and_lets_go_of_the_stick(BuildStage stage, bool erased)
     {
         var stick = _windows.PlugIn(size: StickSize);
         using var cancel = new CancellationTokenSource();
@@ -96,8 +112,8 @@ public class InstallerJobTests
             }
         });
         Assert.ThrowsAny<OperationCanceledException>(() => Run(new SyntheticInstaller(wrapped: true).Build(), stick, progress, cancel.Token));
-        Assert.Equal(opened, _windows.History.Count > 0);
-        Assert.True(!opened || _windows.History[^1] == "close disk 2");
+        Assert.Equal(erased, stick.Contents.Writes.Count > 0);
+        Assert.Equal("close disk 2", _windows.History[^1]);
         Assert.All(_windows.Volumes, volume => Assert.Null(volume.LockedBy));
     }
 

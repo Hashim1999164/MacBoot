@@ -83,6 +83,12 @@ window                                            worker (administrator)
 
 The worker also asks Windows not to go to sleep. On battery, some laptops do so anyway, so the window should ask the user to plug in the charger. This is all in `Worker.cs`, `WorkerClient.cs`, `InstallerRequest.cs` and `InstallerJob.cs`.
 
+## What keeps a drive from being erased
+
+Open files, a write-protection switch, security software, a company's rules, BitLocker: there are many reasons why Windows may refuse. Checking the installer takes minutes, and nobody should hear of such a reason only after that. So the worker opens and locks the drive once before the check, writes nothing, and lets it go. After the check it does all of this again, together with every comparison from the list above, right before the first write.
+
+Only controlled folder access, a part of Windows Security that's off by default, can't be noticed before the first write. It refuses that one, so nothing is erased then either.
+
 ## Files from strangers
 
 A package comes from the internet, so its contents are treated as hostile until the signature has been checked, and with care after that:

@@ -46,8 +46,12 @@ public sealed class InstallerJob
         // the window, both processes hold the same drive. From here on, this one notices by itself.
         askWindow();
 
-        // This takes minutes, so the drive is opened afterwards. That way it's checked right before the first write.
+        // Checking the installer takes minutes. Whatever keeps the drive from being erased should show before that. Nothing
+        // is written here, and then the drive is let go again.
+        drive.OpenForErasing(cancel).Dispose();
         builder.Prepare(cancel);
+
+        // Opening it once more checks everything about the drive again, right before the first write.
         using var device = drive.OpenForErasing(cancel);
         builder.Write(device, cancel);
         builder.Verify(device, cancel);
