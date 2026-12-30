@@ -33,6 +33,7 @@ The test runner is Microsoft's and may send usage data to Microsoft. MacBoot its
 | Real packages, image files, Apple's tools | that a Mac starts from the drive |
 | The make-believe Windows | that the real one gives the same answers |
 | Wine | anything about disks, see below |
+| A virtual PC with virtual sticks | what real sticks, ports and card readers do, how fast it is, or that Windows 10 and Intel or AMD processors behave the same |
 | A drive that passes MacBoot's own check | that a Mac starts from it |
 | One Mac starting from one drive | that other models do |
 
@@ -123,7 +124,26 @@ export DOTNET_TieredCompilation=0 DOTNET_gcConcurrent=0 DOTNET_GCgen0size=0x2000
 | Starting and stopping to watch for drives | Asking for administrator rights: Wine doesn't ask |
 | Starting the second process, the pipe with its rights, request and answer | Refusing a program without administrator rights: under Wine, every program has them |
 
-So these have never run on anything real: what Windows says about real disks, locking volumes, writing to a drive, ejecting, and Windows's question about administrator rights.
+What Wine can't show, a virtual Windows PC can.
+
+## In a virtual Windows PC
+
+A virtual PC can have a USB stick plugged in that's really a file. That makes it the one place where a test may erase a drive without asking anybody, and where a stick can be pulled out or swapped at an exact moment.
+
+`tools/MacBoot.VirtualStick` does everything that MacBoot's window will do with a drive: it takes hold of a stick, has the second process erase and fill it, follows its reports, and ejects the stick. Because nobody confirms the drive, it only accepts the virtual sticks of [QEMU](https://www.qemu.org). A rule test makes sure of that.
+
+```bash
+dotnet publish tools/MacBoot.VirtualStick -c Release -r win-x64 --self-contained -o artifacts/virtual-stick
+```
+
+```powershell
+MacBoot.VirtualStick.exe write InstallAssistant.pkg <serial number of the stick>
+```
+
+In QEMU, a stick is an image file with `-device usb-storage,removable=on,serial=...`. While the PC runs, QEMU's monitor adds one with `device_add`, pulls it out with `device_del`, and swaps the card in a virtual card reader (`usb-bot` with `scsi-hd,removable=on`) with `blockdev-remove-medium` and `blockdev-insert-medium`. Never give QEMU a real disk or USB device.
+
+On a Mac with Apple silicon, Windows 11 for Arm runs at full speed and runs MacBoot's x64 version. QEMU 11.2 needs `-M virt,gic-version=2 -accel hvf,kernel-irqchip=off` there: with its own defaults, Windows Setup was about ten times slower.
+
 
 ## Testing on a real USB drive
 

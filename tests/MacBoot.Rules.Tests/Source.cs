@@ -16,6 +16,8 @@ internal sealed record Source(string Path, string Text)
 
     public static IEnumerable<Source> Views => App.Where(file => file.Path.EndsWith(".axaml", StringComparison.Ordinal));
 
+    public static IEnumerable<Source> Tools { get; } = Read("tools", ".cs");
+
     public static string Root { get; } = FindRoot();
 
     /// <summary>The text without comments, so that explaining a forbidden thing isn't forbidden.</summary>

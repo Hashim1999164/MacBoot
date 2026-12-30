@@ -12,6 +12,15 @@ namespace MacBoot.Rules.Tests;
 public class RuleTests
 {
     [Fact]
+    public void Rule_1_1_The_only_tool_that_erases_without_asking_takes_nothing_but_virtual_sticks()
+    {
+        // Holding a drive is the first step of erasing it.
+        var tool = Assert.Single(Source.Tools, file => Regex.IsMatch(file.Statements, @"\.Hold\(|\bWorkerClient\b|\bInstallerJob\b")).Statements;
+        Assert.StartsWith(".Hold(Find(serial), ", Assert.Single(Regex.Matches(tool, @"\.Hold\(.*")).Value, StringComparison.Ordinal);
+        Assert.Contains("""is { Vendor: "QEMU", Product: "QEMU HARDDISK", Identity: { } found }""", tool, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Rule_1_2_Only_removable_USB_drives_that_nothing_important_is_on_can_be_erased()
     {
         var usable = AllDrives().Where(drive => DriveSafety.Judge(drive.Facts, drive.InUse) == DriveVerdict.Usable).ToList();
