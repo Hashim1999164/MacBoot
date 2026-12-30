@@ -30,7 +30,14 @@ internal sealed class Screen : IDisposable
     public const string AppleSiliconInstaller = @"C:\Users\Sam\Downloads\macOS 27.pkg";
     public const string UnknownInstaller = @"C:\Users\Sam\Downloads\From the future.pkg";
     public static readonly Lazy<byte[]> Package = new(() => new SyntheticInstaller(wrapped: true) { Version = "12.7.4", BuildNumber = "21H1123" }.Build());
-    private static readonly Lazy<byte[]> AppleSiliconPackage = new(() => SyntheticInstaller.ForAppleSilicon().Build());
+    private static readonly Lazy<byte[]> AppleSiliconPackage = new(() =>
+    {
+        // With macOS 27, Apple began to write the number into the name of the app.
+        var installer = SyntheticInstaller.ForAppleSilicon();
+        const string Before = "./Applications/Install macOS Test.app", After = "./Applications/Install macOS 27 Test.app";
+        (installer.BundlePath, installer.Payload) = (After, [.. installer.Payload.Select(entry => (entry.Path.Replace(Before, After, StringComparison.Ordinal), entry.Mode, entry.Data))]);
+        return installer.Build();
+    });
     private static readonly Lazy<byte[]> UnknownPackage = new(() =>
     {
         var installer = SyntheticInstaller.ForAppleSilicon();

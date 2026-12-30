@@ -5,7 +5,7 @@ using MacBoot.Packages;
 namespace MacBoot.UI;
 
 /// <summary>A macOS installer in the words the user sees.</summary>
-/// <param name="Name">For example "macOS Monterey 12.7.4".</param>
+/// <param name="Name">For example "macOS Golden Gate 27.3.1".</param>
 /// <param name="RequiredSize">How many bytes the USB drive has to hold.</param>
 /// <param name="IsForIntel">Whether Intel Macs can use the drive too. Every installer is for Macs with Apple silicon.</param>
 /// <param name="IsKnown">False if this macOS is newer than MacBoot and packed in a way that MacBoot hasn't seen yet.</param>
@@ -31,7 +31,10 @@ internal sealed record InstallerChoice(string Path, string Name, string Build, l
     {
         using var package = open(path);
         var builder = new InstallerBuilder(package);
-        return new InstallerChoice(path, $"{package.Name} {package.Version}".TrimEnd(), package.Build, package.File.Length, builder.RequiredSize, builder.HasIntelStartup,
-            package.Version is not null);
+        return new InstallerChoice(path, NameOf(package), package.Build, package.File.Length, builder.RequiredSize, builder.HasIntelStartup, package.Version is not null);
     }
+
+    /// <summary>Since macOS 27, the app's name holds the number too. "macOS 27 Golden Gate 27.3.1" would say it twice.</summary>
+    private static string NameOf(MacInstallerPackage package) =>
+        package.Version is { } version ? string.Join(' ', package.Name.Split(' ').Where(word => word != version.Split('.')[0]).Append(version)) : package.Name;
 }
