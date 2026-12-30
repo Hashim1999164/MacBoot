@@ -78,7 +78,10 @@ public sealed class ConnectedDrives
     /// </summary>
     public HeldDrive Hold(DriveIdentity chosen, string installer) => new(_api, this, chosen, installer);
 
-    /// <summary>Calls back whenever a drive may have come or gone, until the result is disposed.</summary>
+    /// <summary>
+    /// Calls back whenever a drive may have come or gone, until the result is disposed. A card that's put into a card reader
+    /// may go unnoticed, because the reader itself doesn't come or go. That's why the list has to be read again when it's opened.
+    /// </summary>
     public IDisposable Watch(Action changed) => _api.Watch(changed);
 
     /// <summary>Asks Windows to make the drive safe to unplug. False when it didn't agree.</summary>

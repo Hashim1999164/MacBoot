@@ -75,7 +75,8 @@ Never put a package or an image into the repository.
 | 30 December 2026 | the same package with one bit changed in the middle or near the end, 1 MB cut off, 4 KB added, or one bit changed in its last 512 bytes | refused every time, before any drive was opened |
 | 30 December 2026 | that package with a drive of 14,000,000,000 bytes | refused, nothing written |
 | 30 December 2026 | `verify` on that image with one bit changed | found |
-| | anything on a real Windows PC or a real USB drive | **not done yet** |
+| 30 December 2026 | all of Monterey 12.7.4 onto virtual sticks, by Windows 11 | [see below](#what-was-tried) |
+| | anything on a PC that isn't virtual, or on a real USB drive | **not done yet** |
 
 ## On Windows
 
@@ -93,7 +94,7 @@ This shows what MacBoot thinks of every drive in the PC, and changes nothing:
 dotnet run --project tools/MacBoot.Lab -- drives
 ```
 
-**Do this first on every real Windows PC, from a normal account and without administrator rights.** If it says that the disks in use couldn't be found out, MacBoot's window would never offer a drive on that PC, and nothing else is worth testing before that's solved. The automatic tests can't show this, because they run with administrator rights.
+**Do this first on every new kind of Windows PC, from a normal account and without administrator rights.** If it says that the disks in use couldn't be found out, MacBoot's window would never offer a drive on that PC, and nothing else is worth testing before that's solved. The automatic tests can't show this, because on GitHub they run with administrator rights. It worked on Windows 11.
 
 `.github/workflows/ci.yml` runs all tests on a real Windows for every change, as soon as the project is on GitHub. It hasn't run yet.
 
@@ -144,19 +145,81 @@ In QEMU, a stick is an image file with `-device usb-storage,removable=on,serial=
 
 On a Mac with Apple silicon, Windows 11 for Arm runs at full speed and runs MacBoot's x64 version. QEMU 11.2 needs `-M virt,gic-version=2 -accel hvf,kernel-irqchip=off` there: with its own defaults, Windows Setup was about ten times slower.
 
+### What was tried
+
+On 30 December 2026, in Windows 11 Pro 26H2 for Arm, build 26300.9457, with MacBoot's x64 version and the complete installer of Monterey 12.7.4. The sticks were virtual, of 62,026,416,128 bytes. `MacBoot.Storage.Tests` and `MacBoot.Installer.Tests` passed there too, with none skipped.
+
+| Making a drive | Result |
+| --- | --- |
+| from an administrator's account, with Windows's question | finished in 1 min 56 s; every file is the same as in Apple's package, and `check-image.sh` accepts the drive |
+| from a normal account, where Windows asks for an administrator's name and password | finished; every file is the same as in Apple's package |
+| on a stick that MacBoot had already finished once | finished; every file is the same as in Apple's package, and `check-image.sh` accepts the drive |
+| on a stick of 32,015,679,488 bytes with sectors of 4096 bytes | finished. A Mac only opens such an image with a partition table for sectors of 512 bytes, so a copy got one. In that copy, every file is the same as in Apple's package, and `check-image.sh` accepts it |
+
+| Which drives it offers | Result |
+| --- | --- |
+| without administrator rights, from both accounts | it finds out everything it needs |
+| the PC's own disks, a USB hard drive | refused, before Windows asks for permission |
+| the stick that holds the installer, or the one MacBoot was started from | refused, before Windows asks for permission |
+| an empty card reader, a DVD drive | don't get in the way |
+| a stick with NTFS whose contents the account may not open | shown with its name, and accepted |
+| an empty stick; one with NTFS, exFAT or FAT32, with either kind of partition table or with none; one with two partitions | accepted, and MacBoot can lock everything on them |
+
+| Where the installer is | What MacBoot did |
+| --- | --- |
+| behind a link in a folder whose path has 391 letters of several alphabets | read it |
+| on a network drive, with a letter that doesn't exist for the process with administrator rights | read it |
+| moved or deleted, or its drive or server isn't there | "The installer file can't be read.", before Windows asks for permission |
+| on a USB hard drive that's pulled out while MacBoot writes | "The installer file can't be read." |
+
+| What keeps a drive from being erased | What MacBoot did |
+| --- | --- |
+| a write-protection switch; Windows's setting that keeps all USB drives read-only; a company's rule that only drives with BitLocker may be written; a partition marked as read-only | "The USB drive is write-protected.", before Windows asks for permission |
+| a company's rule against writing to any removable disk | "Windows stopped MacBoot from writing to the USB drive.", before the installer is checked |
+| BitLocker To Go, locked or unlocked | "The USB drive is encrypted.", before the installer is checked. File Explorer formats such a drive in a few seconds, even without its password |
+| a file on it open in another program | "Another program is using the USB drive.", before the installer is checked. An Explorer window that shows the drive doesn't matter |
+| too small (4 GB) | "The USB drive is too small.", before the installer is checked |
+| controlled folder access | "Windows stopped MacBoot from writing to the USB drive.", at the first write |
+
+Nothing was erased in any of these cases.
+
+| What happened to the drive | What MacBoot did |
+| --- | --- |
+| swapped for another one with the same name, serial number and size while Windows asked for permission, and in another run during the check | "This isn't the drive you confirmed." The second stick stayed untouched |
+| card swapped in a card reader during the check, and in another run while writing | stopped; the second card was exactly as before |
+| card swapped within a second before MacBoot was started, so that Windows still gave the name of the card before | MacBoot showed the name of the card in the reader. Before it learned to do that, it showed the wrong name, but refused to erase the card: "This isn't the drive you confirmed." |
+| unplugged during the check, while writing, and while reading back | "The USB drive was disconnected." |
+| cut off from its power because somebody had the PC hibernate while MacBoot wrote | after the PC woke up: "The USB drive was disconnected." |
+| ejected in Windows while MacBoot wrote | Windows refused |
+| worn out, so that one place can't be written any more | "Writing to the USB drive failed." |
+| worn out, so that one place can't be read back; in another run, one wrong bit among 13.6 GB | "The USB drive doesn't contain what MacBoot wrote to it." |
+
+| What happened to MacBoot | Result |
+| --- | --- |
+| "No" to Windows's question | says so, nothing erased |
+| nobody answers Windows's question | Windows closes it after two minutes, and MacBoot says the same as after "No" |
+| cancelled while Windows asked, then answered with "Yes"; in other runs, cancelled within seconds after "Yes" | both processes ended at once, nothing erased. Before this was fixed, they waited for each other forever |
+| cancelled while writing | stopped within half a second |
+| the window killed while the worker wrote | the worker stopped, nothing more was written |
+| the worker killed while it wrote | the window said that the drive isn't finished |
+| started a second time for the same stick while the first one wrote | the second one: "Windows stopped MacBoot from writing to the USB drive."; the first one finished, and every file is the same as in Apple's package |
+
+After every run that stopped while writing, the first and the last MiB of the drive were empty, so nothing takes it for a finished one.
 
 ## Testing on a real USB drive
 
 Everything on the drive is lost. Use one that holds nothing you need, and unplug all others first.
 
-1. Make a drive with MacBoot. Note the drive's model and size, how long it took, and the log.
+Except for numbers 7 and 9, all of this has worked in a virtual PC with Windows 11. Real drives and card readers may behave differently, and so may Windows 10.
+
+1. Make a drive with MacBoot. Note the version of Windows, the drive's model and size, how long it took, and the log.
 2. Unplug it, plug it in again, and compare it with the package once more.
 3. Unplug a drive in the middle of writing. MacBoot has to say so in plain words, and must not say that the drive is finished.
 4. Open a file on the drive in another program and try to erase it. MacBoot has to refuse.
-5. With a card reader and two cards of the same size: swap the cards while MacBoot checks the installer, and in another run while it writes. MacBoot has to stop, and the second card has to be untouched.
+5. With a card reader and two cards of the same size: swap the cards while MacBoot checks the installer, and in another run while it writes. MacBoot has to stop, and the second card has to be untouched. Then swap two cards with different names as fast as you can, and only choose the drive after that. MacBoot has to show the name of the second card.
 6. With two sticks of the same model: swap them while Windows asks for permission, and in another run while MacBoot checks the installer. MacBoot has to say that this isn't the drive that was confirmed.
 7. Let MacBoot check an installer for several minutes with a stick that Windows puts to sleep in the meantime. If MacBoot then says that the drive was swapped, that's a false alarm, and it has to be fixed.
-8. Try a stick that's locked with BitLocker To Go. MacBoot may refuse it, but the message has to help.
+8. Try a stick that's protected with BitLocker To Go, once locked and once unlocked. MacBoot has to refuse both before it checks the installer. Then format the stick in File Explorer, as the message says, and try again.
 9. On a laptop on battery, start writing and don't touch it for longer than the time after which it goes to sleep. Whatever happens, MacBoot must not say that the drive is finished when it isn't.
 10. Try it on a PC with an empty card reader and an empty DVD drive. MacBoot mustn't refuse to work because of them.
 11. Plug a finished drive into Windows again. If Windows offers to format it, MacBoot's last screen has to warn about that.

@@ -2,7 +2,7 @@
 
 MacBoot is a Windows program that turns an official macOS installer from Apple into a bootable USB drive. No other Mac is needed. It's free and open source.
 
-> **MacBoot isn't ready to use.** The part that reads Apple's installers and writes drives is built and tested as far as that's possible without a Mac's firmware. There is no window yet, it hasn't run on a real Windows PC, and no Mac has started from one of its drives.
+> **MacBoot isn't ready to use.** The part that reads Apple's installers and writes drives is built and tested as far as that's possible without a Mac's firmware. There is no window yet, it has only written to virtual USB sticks, and no Mac has started from one of its drives.
 
 ## What works
 
@@ -11,9 +11,9 @@ MacBoot is a Windows program that turns an official macOS installer from Apple i
 | Recognise Apple's installers for macOS 11 to 27, read version and build, check Apple's signature | tested with Apple's real files |
 | Unpack the installer app and the startup files for macOS 11 to 26 on Intel Macs | tested with Apple's real files |
 | Unpack the recovery system that a Mac starts from | tested with Apple's real one for Monterey |
-| Write the drive: partition table, FAT32, HFS+, startup files | tested with a complete Monterey installer, written into an image file. Apple's own tools accept it |
-| Read everything back and compare it | tested with the same image file |
-| Find USB drives on Windows, refuse all others, write to them | tested against a make-believe Windows only |
+| Write the drive: partition table, FAT32, HFS+, startup files | tested with a complete Monterey installer. Apple's own tools accept the result |
+| Read everything back and compare it | tested with the same installer |
+| Find USB drives on Windows, refuse all others, write to them | tested in Windows 11, in a virtual PC with virtual USB sticks |
 | Download from Apple | not built yet |
 | The window | not built yet |
 

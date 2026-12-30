@@ -6,7 +6,7 @@ Written 30 December 2026. This report answers the first task in [SPEC.md](SPEC.m
 
 **Yes for macOS 11 to 26 on Intel Macs, with one question left that only hardware can answer: does a Mac start from the finished drive?**
 
-Every step has been built, and none needs Apple's tools, a second Mac, a driver or paid software. Each step that could be tried without a Mac's firmware has been tried on Apple's real files or on Windows interfaces, as the table shows. Nothing has been booted yet, so no macOS version is called Supported. [COMPATIBILITY.md](COMPATIBILITY.md) keeps that list.
+Every step has been built, and none needs Apple's tools, a second Mac, a driver or paid software. Each step that could be tried without a Mac's firmware has been tried with Apple's real files, and the whole job in Windows 11 with a virtual USB stick, as the table shows. Nothing has been booted yet, so no macOS version is called Supported. [COMPATIBILITY.md](COMPATIBILITY.md) keeps that list.
 
 | Step | Built | What it was tested on | What is still missing |
 | --- | --- | --- | --- |
@@ -16,11 +16,11 @@ Every step has been built, and none needs Apple's tools, a second Mac, a driver 
 | Unpack the installer app | yes | the real app of all seven; for three of them, Python unpacks the same bytes and Apple's `codesign` accepts the result | |
 | Pick the right startup files | yes | six Intel versions; every file matches Apple's signed boot manifest | |
 | Unpack the recovery system | yes | the complete one of Monterey 12.7.4: it matches Apple's 107 checksums, and `hdiutil` accepts it; of the others, the start and the end | the other versions |
-| Write the partition table, FAT32 and HFS+ | yes | an image of a 62 GB drive with all of Monterey 12.7.4, written by the Windows program under Wine; `fsck_hfs`, `fsck_msdos`, `bless` and macOS itself accept it, and every file is the same as in Apple's package | a real drive |
-| Read the finished drive back and compare it | yes | the same image; a single changed bit is found | a real drive |
-| Find USB drives and refuse the wrong ones | yes | a make-believe Windows with hand-written answers | real Windows |
-| Write to a USB drive on Windows | yes | the same make-believe Windows | real Windows and a real drive |
-| Run the disk work in a second process with administrator rights | yes | a real second process under Wine | Windows asking for permission |
+| Write the partition table, FAT32 and HFS+ | yes | a virtual USB stick of 62 GB with all of Monterey 12.7.4, written by Windows 11; `fsck_hfs`, `fsck_msdos`, `bless` and macOS itself accept it, and every file is the same as in Apple's package | a real drive |
+| Read the finished drive back and compare it | yes | the same stick; a single changed bit is found | a real drive |
+| Find USB drives and refuse the wrong ones | yes | Windows 11 with virtual sticks, card readers and hard drives, also swapped, unplugged, encrypted and faulty ones; a make-believe Windows for what can't be staged there | real drives and card readers, Windows 10 |
+| Write to a USB drive on Windows | yes | Windows 11 with virtual sticks | a real drive, Windows 10 |
+| Run the disk work in a second process with administrator rights | yes | Windows 11, from an administrator's account and from a normal one | |
 | Start a Mac from the drive, open the installer, install macOS | | **not tested** | an Intel Mac |
 
 If the layout below turns out not to start a Mac, there is a second one that other people report booting on real Macs. See [SlickStick](#existing-projects-worth-studying).
@@ -139,13 +139,10 @@ In short: every format has tests with small files made for the purpose, a second
 | Question | How it will be answered |
 | --- | --- |
 | Does an Intel Mac start from this layout? | boot test with macOS 12.7.6 |
-| Can a normal Windows user ask which disk the PC started from? If not, MacBoot's window never offers a drive. [Microsoft's page](https://learn.microsoft.com/previous-versions/windows/drivers/storage/acls-and-the-device-stack) about the rights on disks suggests that it works. | `MacBoot.Lab drives` on Windows 10 and 11, without administrator rights |
-| Are administrator rights needed at all? The same page says that whoever sits at the PC has full access to removable disks. If that's enough, MacBoot can do without its second process. | the same PCs, with a USB drive that may be erased |
-| Does Windows count media changes when nobody changed anything, for example after a USB drive has slept? Then MacBoot stops without need. | a long check of an installer on real Windows |
-| Does Windows let the last sectors of a USB drive be overwritten? Rufus notes that it sometimes doesn't. | first write on real Windows |
-| Does Windows change anything on the drive once its partition table is there? | the check at the end runs before Windows gets the drive back; compare again later |
-| What happens with BitLocker To Go, controlled folder access and antivirus programs? | tests on real Windows |
-| Does Windows offer to format a finished drive when it's plugged in again? Windows can't read HFS+, and one click on "Format" would destroy the installer. | plug one into real Windows |
+| Does Windows count media changes when nobody changed anything, for example after a USB drive has slept? Then MacBoot stops without need. | a long check of an installer with a real drive. Virtual sticks never sleep |
+| Does Windows ever refuse to overwrite the last sectors of a USB drive? Rufus notes that it sometimes does. Windows 11 never did so far. | more drives |
+| Do antivirus programs other than Microsoft's get in the way? | reports from people who use them |
+| Does everything work the same on Windows 10? | the same tests there |
 
 ## Sources
 

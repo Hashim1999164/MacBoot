@@ -18,7 +18,7 @@ The EFI system partition is there because Apple's Disk Utility makes one on ever
 
 Until the last step, nothing on the drive looks finished, to Windows or to a Mac:
 
-1. Clear the last MiB, then the first. The end goes first because Rufus notes that Windows sometimes refuses to have it overwritten. If that happens, the drive's old contents still work.
+1. Clear the last MiB, then the first. The end goes first because Rufus notes that Windows sometimes refuses to have it overwritten. If that happens, the drive's old contents still work. Windows 11 allowed it every time so far.
 2. The FAT32 volume.
 3. The HFS+ volume: files one after another, then the indexes, then the volume header at both ends.
 4. The partition table: second copy, first copy, and the protective MBR last.
@@ -27,7 +27,7 @@ Then everything is read back, starting from the partition table, the way a Mac w
 
 ## GUID partition table
 
-As in chapter 5 of the UEFI specification. The HFS+ partition has Apple's type `48465300-0000-11AA-AA11-00306543ECAC`. Macs skip an HFS+ volume with any other type. Windows doesn't know this one, so Explorer isn't expected to show the installer, which hasn't been tried yet.
+As in chapter 5 of the UEFI specification. The HFS+ partition has Apple's type `48465300-0000-11AA-AA11-00306543ECAC`. Macs skip an HFS+ volume with any other type. Windows only gives letters to partitions of [its own type](https://learn.microsoft.com/windows/win32/api/winioctl/ns-winioctl-partition_information_gpt). So on Windows 11, Explorer doesn't show the finished drive at all, Windows doesn't offer to format it, and it leaves every sector as it is.
 
 ## HFS+
 

@@ -22,7 +22,7 @@
 | Tahoe 26 | 26.7.5 (25G450) | Experimental | 32 GB | |
 | Golden Gate 27 | 27.3.1 (26C91) | Unsupported | | Apple's installer has no startup files for Intel Macs |
 
-For every version marked Experimental, the package named in the table was recognised, Apple's signature on it was checked, its app was unpacked, and its startup files were compared with Apple's signed boot manifest. For 11.7.11, 15.8.5 and 26.7.5, Apple's own tools also checked an image with everything except the recovery system and the copy of the package. For 12.7.4, the Windows program did the whole job under Wine, into an image file, and every file on it is the same as in Apple's package.
+For every version marked Experimental, the package named in the table was recognised, Apple's signature on it was checked, its app was unpacked, and its startup files were compared with Apple's signed boot manifest. For 11.7.11, 15.8.5 and 26.7.5, Apple's own tools also checked an image with everything except the recovery system and the copy of the package. For 12.7.4, MacBoot did the whole job in Windows 11, onto a virtual USB stick, and every file on it is the same as in Apple's package.
 
 Two things a drive can't change:
 
@@ -35,7 +35,7 @@ Unsupported. They start in a different way, which is a separate milestone.
 
 ## Windows
 
-MacBoot is made for Windows 10 and 11, 64-bit. **It hasn't run on a real Windows PC yet.** What ran under Wine is in [TESTING.md](TESTING.md).
+MacBoot is made for Windows 10 and 11, 64-bit. The part that writes drives works in Windows 11 26H2 in a virtual PC, with virtual USB sticks: [what was tried](TESTING.md#what-was-tried). **It hasn't run on Windows 10, on an ordinary PC, or with a real USB drive yet.**
 
 ## Hardware log
 

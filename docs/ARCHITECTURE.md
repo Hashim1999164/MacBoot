@@ -55,6 +55,8 @@ There are several independent layers, because this is the mistake that must not 
 
 The window runs without administrator rights. To write a drive, MacBoot starts itself a second time, and Windows asks the user for permission.
 
+That can't be avoided. [Microsoft's page](https://learn.microsoft.com/previous-versions/windows/drivers/storage/acls-and-the-device-stack) about the rights on disks says that whoever sits at the PC has full access to removable ones. On Windows 11, that's only true for the volumes on them. Opening the whole disk, which holds the partition table, fails with "access denied" for a normal account and also for an administrator who hasn't given permission yet, even for reading. Everything that's needed to tell the drives apart can be asked without any rights.
+
 ```text
 window                                            worker (administrator)
   | holds the drive, asks the user to confirm it      |
@@ -82,6 +84,7 @@ window                                            worker (administrator)
 - What the worker says is believed. So only programs with administrator rights can open the pipe, and the window sends away every process except the one it started.
 - If the window disappears, the worker stops. If the worker disappears or says something that makes no sense, the window says so. None of this ever turns into "finished".
 - The request goes through the pipe because Windows limits the length of a command line for programs started this way.
+- [The pipe has no buffer](https://learn.microsoft.com/windows/win32/api/namedpipeapi/nf-namedpipeapi-createnamedpipew), so whoever writes waits until the other side has read it. That's why the worker goes on reading until the window closes its end, even after "stop". A "go ahead" may still be on its way, and if nobody read it, both sides would wait forever.
 
 The worker also asks Windows not to go to sleep. On battery, some laptops do so anyway, so the window should ask the user to plug in the charger. This is all in `Worker.cs`, `WorkerClient.cs`, `InstallerRequest.cs` and `InstallerJob.cs`.
 
@@ -94,6 +97,21 @@ Some of these reasons can be seen even earlier. A drive is listed as write-prote
 **BitLocker** needs a check of its own, because Windows doesn't refuse in time. It lets MacBoot lock the volume of an unlocked BitLocker drive and erase the first GB, and only then refuses the places where BitLocker keeps its own data. BitLocker sits between the volume and the disk, so MacBoot reads the first sector of the volume from both sides. If the two aren't the same, the drive is encrypted, and MacBoot refuses it while everything is still on it. The user can format such a drive in File Explorer, even without knowing its password.
 
 Only controlled folder access, a part of Windows Security that's off by default, can't be noticed before the first write. It refuses that one, so nothing is erased then either.
+
+## What the window has to allow for
+
+Tests on Windows 11 showed a few things that only the window can deal with:
+
+- **Read the list of drives again whenever it's opened.** `ConnectedDrives.Watch` tells when a drive comes or goes, but not when a card is put into a card reader that stays plugged in.
+- **Show the names of the volumes in the question, and take hold of the drive again before every question.** The worker only erases a drive with exactly the names that the user was shown. After a run that wrote something, they aren't the same any more. A volume without a name or format isn't necessarily empty: it only means that Windows can't read it, or that this account may not.
+- **Tell a missing installer apart from an unsuitable drive.** When the chosen file is gone, `ConnectedDrives.FindDisksInUse` fails with a message about the file. That belongs next to the installer, and the drives stay in their list.
+- **Compare the sizes before asking anything.** The worker refuses a drive that's too small, but by then the user has already confirmed the drive and given permission.
+- **Notice at once when the drive is unplugged during the check.** The worker only looks at the drive again when the check is over, which can be minutes later. The window holds the drive too and can ask at any time.
+- **Cancel with `CancelAsync`.** Cancelling writes to the pipe, and that takes until the worker has read it. The thread that draws the window shouldn't wait for that.
+- **Say whether anything was erased.** If the job ends before `BuildStage.PreparingDrive` was reported, everything is still on the drive. After that, it isn't.
+- **Keep the technical details of an error out of the log as they are.** .NET puts the whole path of a file into some of its messages, for example when the installer's own drive is unplugged. The log may hold the kind of the error and its number.
+- **Explorer doesn't show a finished drive at all**, because Windows can't read HFS+. The last screen has to say that this is normal, or people will think that their drive is broken.
+- **Windows asks for permission in the name of an "unknown publisher"** until MacBoot is signed with a certificate.
 
 ## Files from strangers
 
