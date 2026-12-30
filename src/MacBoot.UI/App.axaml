@@ -1,0 +1,26 @@
+<Application x:Class="MacBoot.UI.App" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="using:MacBoot.UI"
+             xmlns:pages="using:MacBoot.UI.Pages" RequestedThemeVariant="Default">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="/Theme/Palette.axaml" />
+        <ResourceInclude Source="/Theme/Icons.axaml" />
+        <ResourceInclude Source="/Theme/Controls.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <StyleInclude Source="/Theme/Text.axaml" />
+  </Application.Styles>
+  <Application.DataTemplates>
+    <DataTemplate DataType="ui:ChooseModel">
+      <pages:ChoosePage />
+    </DataTemplate>
+    <DataTemplate DataType="ui:WorkingModel">
+      <pages:WorkingPage />
+    </DataTemplate>
+    <DataTemplate DataType="ui:ResultModel">
+      <pages:ResultPage />
+    </DataTemplate>
+  </Application.DataTemplates>
+</Application>

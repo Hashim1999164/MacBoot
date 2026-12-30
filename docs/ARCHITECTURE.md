@@ -3,7 +3,7 @@
 ## The projects
 
 ```text
-MacBoot.UI  (not built yet)
+MacBoot.UI
    |
    v
 MacBoot.Installer ------> MacBoot.Storage --------.
@@ -16,6 +16,8 @@ MacBoot.Packages                  |               |
 MacBoot.Filesystems --------> MacBoot.Core <------'
 ```
 
+The window also uses Packages, Storage and Core itself: to look into the file that the user picks, and to list the drives.
+
 | Project | What it does | What it must not do |
 | --- | --- | --- |
 | `Core` | Reading and writing bytes, checksums, property lists, messages for the user, and the decision which drives may be erased | know anything about Windows |
@@ -24,6 +26,7 @@ MacBoot.Filesystems --------> MacBoot.Core <------'
 | `Verification` | Reads a finished drive and compares it with what should be on it | trust the code that wrote it |
 | `Storage` | The only project that talks to disks, and to Windows directly. Windows only. | know what's being written |
 | `Installer` | Puts it all together: what goes on a drive, in which order, and the process with administrator rights | |
+| `UI` | The window, and the program itself. Windows only. | contain any disk, package or network logic |
 
 Catalog and Downloader follow when there is code for them.
 
@@ -86,7 +89,7 @@ window                                            worker (administrator)
 - The request goes through the pipe because Windows limits the length of a command line for programs started this way.
 - [The pipe has no buffer](https://learn.microsoft.com/windows/win32/api/namedpipeapi/nf-namedpipeapi-createnamedpipew), so whoever writes waits until the other side has read it. That's why the worker goes on reading until the window closes its end, even after "stop". A "go ahead" may still be on its way, and if nobody read it, both sides would wait forever.
 
-The worker also asks Windows not to go to sleep. On battery, some laptops do so anyway, so the window should ask the user to plug in the charger. This is all in `Worker.cs`, `WorkerClient.cs`, `InstallerRequest.cs` and `InstallerJob.cs`.
+The worker also asks Windows not to go to sleep. On battery, some laptops do so anyway, so the window asks the user to plug in the charger. This is all in `Worker.cs`, `WorkerClient.cs`, `InstallerRequest.cs` and `InstallerJob.cs`.
 
 ## What keeps a drive from being erased
 
@@ -98,20 +101,48 @@ Some of these reasons can be seen even earlier. A drive is listed as write-prote
 
 Only controlled folder access, a part of Windows Security that's off by default, can't be noticed before the first write. It refuses that one, so nothing is erased then either.
 
-## What the window has to allow for
+## The window
+
+It's one window with three pages: choose, working, result. `MainModel` leads from one to the next. Each page has a model with everything it shows, and the `.axaml` file only says what that looks like. The models know nothing about Avalonia, and all of them are tested with a make-believe Windows.
 
 Tests on Windows 11 showed a few things that only the window can deal with:
 
-- **Read the list of drives again whenever it's opened.** `ConnectedDrives.Watch` tells when a drive comes or goes, but not when a card is put into a card reader that stays plugged in.
-- **Show the names of the volumes in the question, and take hold of the drive again before every question.** The worker only erases a drive with exactly the names that the user was shown. After a run that wrote something, they aren't the same any more. A volume without a name or format isn't necessarily empty: it only means that Windows can't read it, or that this account may not.
-- **Tell a missing installer apart from an unsuitable drive.** When the chosen file is gone, `ConnectedDrives.FindDisksInUse` fails with a message about the file. That belongs next to the installer, and the drives stay in their list.
-- **Compare the sizes before asking anything.** The worker refuses a drive that's too small, but by then the user has already confirmed the drive and given permission.
-- **Notice at once when the drive is unplugged during the check.** The worker only looks at the drive again when the check is over, which can be minutes later. The window holds the drive too and can ask at any time.
-- **Cancel with `CancelAsync`.** Cancelling writes to the pipe, and that takes until the worker has read it. The thread that draws the window shouldn't wait for that.
-- **Say whether anything was erased.** If the job ends before `BuildStage.PreparingDrive` was reported, everything is still on the drive. After that, it isn't.
-- **Keep the technical details of an error out of the log as they are.** .NET puts the whole path of a file into some of its messages, for example when the installer's own drive is unplugged. The log may hold the kind of the error and its number.
-- **Explorer doesn't show a finished drive at all**, because Windows can't read HFS+. The last screen has to say that this is normal, or people will think that their drive is broken.
-- **Windows asks for permission in the name of an "unknown publisher"** until MacBoot is signed with a certificate.
+- **It reads the list of drives again whenever the list is opened, and whenever the user comes back to the window.** `ConnectedDrives.Watch` tells when a drive comes or goes, but not when a card is put into a card reader that stays plugged in.
+- **The question shows the names of the volumes, and the window takes hold of the drive again before every question.** The worker only erases a drive with exactly the names that the user was shown. After a run that wrote something, they aren't the same any more. A volume without a name or format isn't necessarily empty: it only means that Windows can't read it, or that this account may not.
+- **It tells a missing installer apart from an unsuitable drive.** When the chosen file is gone, `ConnectedDrives.FindDisksInUse` fails with a message about the file. That's shown next to the installer, and the drives stay in their list.
+- **It compares the sizes before asking anything.** The worker refuses a drive that's too small, but by then the user would already have confirmed the drive and given permission.
+- **It notices at once when the drive is unplugged during the question or the check.** The worker only looks at the drive again when the check is over, which can be minutes later. The window holds the drive too, and asks whenever Windows reports a change.
+- **It cancels with `CancelAsync`.** Cancelling writes to the pipe, and that takes until the worker has read it. The thread that draws the window doesn't wait for that.
+- **It says whether anything was erased.** If the job ends before `BuildStage.PreparingDrive` was reported, everything is still on the drive. After that, it isn't. Only then does cancelling need a confirmation.
+- **The last page says that File Explorer doesn't show the drive**, because Windows can't read HFS+. Otherwise people would think that their drive is broken.
+- **The question says that Windows will name an "unknown publisher"**, as long as MacBoot isn't signed with a certificate.
+
+### Choosing what gets erased
+
+An ordinary drop-down list switches to another entry when somebody presses an arrow key or a letter, or turns the mouse wheel over it, without opening. `DriveBox` only changes while it's open. After a drive was unplugged, or its card swapped, nothing is chosen, and after a finished installer nothing is chosen either. In every question, the harmless answer has the focus, and Escape means no.
+
+### Keyboard, screen readers and small screens
+
+- **The Tab key reaches everything**, and whatever has the focus has a frame around it. Page Up and Page Down scroll wherever the focus is. After "Cancel" in a question, the button that led to it has the focus again.
+- **A screen reader reads out what gets the focus, the name of a window that opens, and live texts whenever they change.** So the heading of a new page gets the focus, and the name of a question is the whole question, with the drive that would be erased. While a drive is being made, the name of the step is live. The amount next to it isn't: it changes ten times a second and would be read out without end.
+- **If the screen is too small, the windows are smaller too.** Their texts scroll, and the buttons stay where they can be seen. This is checked again when somebody changes the scaling or the resolution, or moves the window to another screen.
+
+### What it's drawn with
+
+[Avalonia](https://github.com/AvaloniaUI/Avalonia) draws every control itself, so MacBoot looks the same on Windows 10 and 11. The look is MacBoot's own: `Theme/Palette.axaml` has the colours, `Theme/Text.axaml` the sizes of the letters, `Theme/Controls.axaml` everything else. Only the controls that MacBoot uses are there.
+
+- **It doesn't use the graphics card.** A window this small doesn't need it, and a faulty driver can't keep MacBoot from showing anything.
+- **Controls that can have the focus need `ClipToBounds="False"`.** The frame lies outside the control, and Avalonia cuts it off otherwise. A test looks for the frame around every control on every page.
+- **Pictures for the program and its buttons** come from the drawings in `assets`. `tools/make-icons.py` turns them into `Theme/Icons.axaml` and the program's icon. The results are committed, so building MacBoot doesn't need Python.
+- **Avalonia's packages report every build to their makers.** `Directory.Build.targets` switches that off. The finished program never did it.
+
+### The finished program
+
+`dotnet publish` makes one program file with .NET inside, and two libraries that draw next to it. They could be inside as well. But .NET would unpack them into the user's temporary folder whenever MacBoot starts, also for the process with administrator rights, and any program can change files there.
+
+If the libraries are missing, for example because somebody started MacBoot from inside a ZIP file, a plain Windows message says so.
+
+The compiler writes the folder in which something was built into the program, to help with looking for errors. That would tell everybody the name of the person who built it, so releases leave it out. A test looks for it.
 
 ## Files from strangers
 
@@ -132,6 +163,8 @@ Every problem the user can meet is a `Problem` in `Core/Problems.cs`: what happe
 
 ## Logging
 
-Any part can write a line with `Log.Write`. The window decides where it goes. Lines from the worker arrive through the pipe. Serial numbers, device paths and folder names never go into the log.
+Any part can write a line with `Log.Write`. The window puts it into a file in `%LOCALAPPDATA%\MacBoot\logs`, a new one each time it starts, and keeps the last ten. Lines from the worker arrive through the pipe. Serial numbers, device paths and folder names never go into the log.
+
+.NET puts the whole path of a file into some of its messages, for example when the installer's own drive is unplugged. So for an error, the log gets its kind, its number and the place in the program, but not its message.
 
 If MacBoot should ever crash, Windows would send a report about it to Microsoft, depending on the PC's settings. [`SetErrorMode`](https://learn.microsoft.com/windows/win32/api/errhandlingapi/nf-errhandlingapi-seterrormode) keeps it from doing that. A note about the crash stays in the PC's own event log.

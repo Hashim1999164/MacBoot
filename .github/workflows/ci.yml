@@ -11,6 +11,8 @@ permissions:
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   TESTINGPLATFORM_TELEMETRY_OPTOUT: "1"
+  # Directory.Build.targets switches Avalonia's off as well. This is for the case that a new version sends it differently.
+  AVALONIA_TELEMETRY_OPTOUT: "1"
 
 jobs:
   test:
@@ -28,6 +30,11 @@ jobs:
           global-json-file: global.json
       - run: dotnet build --configuration Release
       - run: dotnet test --configuration Release --no-build
+      - run: dotnet publish src/MacBoot.UI --configuration Release --runtime win-x64 --output artifacts/win-x64
+      - name: Check that the icons are what tools/make-icons.py makes from the drawings
+        if: runner.os == 'Linux'
+        # Only the text file, because another version of zlib may pack the same pictures differently.
+        run: python3 tools/make-icons.py && git diff --exit-code src/MacBoot.UI/Theme/Icons.axaml
       - name: Show what MacBoot thinks of this PC's disks
         if: runner.os == 'Windows'
         run: dotnet run --configuration Release --no-build --project tools/MacBoot.Lab -- drives

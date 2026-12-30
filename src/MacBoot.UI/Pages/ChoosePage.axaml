@@ -1,0 +1,72 @@
+<UserControl x:Class="MacBoot.UI.Pages.ChoosePage" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="using:MacBoot.UI"
+             x:DataType="ui:ChooseModel">
+  <Grid RowDefinitions="*,Auto,Auto">
+    <ScrollViewer IsEnabled="{Binding Busy, Converter={x:Static ObjectConverters.IsNull}}">
+      <StackPanel Margin="24,14,24,18">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="page heading" VerticalAlignment="Center" Text="1. USB device" AutomationProperties.HeadingLevel="2" />
+          <Button Grid.Column="1" Classes="icon" Click="OnRefresh" ToolTip.Tip="Look for USB drives again" AutomationProperties.Name="Look for USB drives again">
+            <ui:LineIcon Classes="small" Data="{StaticResource Icon.RefreshCw}" />
+          </Button>
+        </Grid>
+        <ui:DriveBox x:Name="Drives" Margin="0,4,0,0" ItemsSource="{Binding Drives}" SelectedItem="{Binding Drive}" PlaceholderText="{Binding DrivePrompt}"
+                     DropDownOpened="OnListOpened" AutomationProperties.Name="USB device">
+          <ui:DriveBox.ItemTemplate>
+            <DataTemplate DataType="ui:DriveChoice">
+              <StackPanel Spacing="2">
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="help" Text="{Binding Details}" />
+              </StackPanel>
+            </DataTemplate>
+          </ui:DriveBox.ItemTemplate>
+          <ui:DriveBox.SelectionBoxItemTemplate>
+            <DataTemplate DataType="ui:DriveChoice">
+              <TextBlock Text="{Binding NameAndSize}" TextTrimming="CharacterEllipsis" />
+            </DataTemplate>
+          </ui:DriveBox.SelectionBoxItemTemplate>
+        </ui:DriveBox>
+        <TextBlock Classes="help" Margin="0,6,0,0" Text="{Binding DriveHelp}" />
+        <TextBlock Classes="help" Margin="0,6,0,0" Text="{Binding Refused}" IsVisible="{Binding Refused, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+        <TextBlock Classes="heading" Margin="0,18,0,0" Text="2. macOS installer" AutomationProperties.HeadingLevel="2" />
+        <Button Classes="row" Margin="0,8,0,0" Click="OnChooseFile">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <ui:LineIcon Data="{StaticResource Icon.FileArchive}" />
+            <TextBlock Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Installer?.Name, TargetNullValue='Select .pkg file'}" />
+            <ui:LineIcon Grid.Column="2" Data="{StaticResource Icon.FolderOpen}" />
+          </Grid>
+        </Button>
+        <TextBlock Classes="help" Margin="0,6,0,0" Text="{Binding InstallerHelp}" IsVisible="{Binding InstallerHelp, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <StackPanel IsVisible="{Binding Installer, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBlock Classes="help" TextWrapping="NoWrap" TextTrimming="PathSegmentEllipsis" Text="{Binding Installer?.Path}" ToolTip.Tip="{Binding Installer?.Path}" />
+          <Grid Margin="0,6,0,0" ColumnDefinitions="Auto,*" ColumnSpacing="8">
+            <ui:LineIcon Classes="small muted" VerticalAlignment="Top" Data="{StaticResource Icon.TriangleExclamationPoint}" />
+            <TextBlock Grid.Column="1" Classes="help" Text="Experimental: no drive with this version of macOS has been tested on a real Mac yet." />
+          </Grid>
+        </StackPanel>
+        <Grid Margin="0,8,0,0" ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding InstallerProblem, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <ui:LineIcon Classes="small error" VerticalAlignment="Top" Margin="0,1" Data="{StaticResource Icon.CircleX}" />
+          <StackPanel Grid.Column="1" Spacing="2">
+            <TextBlock Classes="error" FontSize="13" TextWrapping="Wrap" Text="{Binding InstallerProblem?.What}" AutomationProperties.LiveSetting="Assertive" />
+            <TextBlock Classes="help" Text="{Binding InstallerProblem?.Why}" />
+            <TextBlock Classes="help" Text="{Binding InstallerProblem?.Fix}" />
+          </StackPanel>
+        </Grid>
+        <TextBlock Classes="muted" Margin="0,10" HorizontalAlignment="Center" FontSize="12" Text="OR" />
+        <Button Classes="row" IsEnabled="False">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <ui:LineIcon Data="{StaticResource Icon.CloudDownload}" />
+            <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="Download from Apple" />
+            <ui:LineIcon Grid.Column="2" Data="{StaticResource Icon.ChevronRight}" />
+          </Grid>
+        </Button>
+        <TextBlock Classes="help" Margin="0,6,0,0" Text="MacBoot can't download installers yet. Choose a file that's already on this PC." />
+      </StackPanel>
+    </ScrollViewer>
+    <Border Grid.Row="1" Classes="divider" />
+    <StackPanel Grid.Row="2" Margin="24,16,24,14" Spacing="8">
+      <Button x:Name="CreateButton" Classes="primary" MinHeight="46" Content="Create Installer" IsEnabled="{Binding CanCreate}" Click="OnCreate" />
+      <TextBlock Classes="help" HorizontalAlignment="Center" TextAlignment="Center" Text="{Binding Status}" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+  </Grid>
+</UserControl>

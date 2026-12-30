@@ -1,0 +1,28 @@
+<Window x:Class="MacBoot.UI.QuestionWindow" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="using:MacBoot.UI"
+        x:DataType="ui:Question" Title="MacBoot" Width="420" SizeToContent="Height" CanResize="False" CanMinimize="False" CanMaximize="False"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+  <Grid RowDefinitions="*,Auto">
+    <ScrollViewer>
+      <StackPanel Margin="24,20,24,0" Spacing="16">
+        <TextBlock Classes="title" Text="{Binding Title}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+        <Border Padding="14,10" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="6"
+                IsVisible="{Binding Drive, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <ui:LineIcon Data="{StaticResource Icon.Usb}" />
+            <StackPanel Grid.Column="1" Spacing="2">
+              <TextBlock Classes="heading" Text="{Binding Drive.Name}" TextWrapping="Wrap" />
+              <TextBlock Classes="help" Text="{Binding Drive.Details}" />
+            </StackPanel>
+          </Grid>
+        </Border>
+        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+        <TextBlock Classes="help" Text="{Binding Note}" IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+    </ScrollViewer>
+    <!-- Outside of what scrolls. Both answers can be seen on every screen. -->
+    <Grid Grid.Row="1" Margin="24,16,24,24" ColumnDefinitions="*,*" ColumnSpacing="8">
+      <Button x:Name="NoButton" Content="{Binding No}" IsCancel="True" Click="OnNo" />
+      <Button x:Name="YesButton" Grid.Column="1" Classes="danger" Content="{Binding Yes}" Click="OnYes" />
+    </Grid>
+  </Grid>
+</Window>

@@ -13,8 +13,10 @@
     <Copyright>MacBoot contributors, GPL-3.0-or-later</Copyright>
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
   </PropertyGroup>
-  <!-- Without this, a release holds the full path of its source, and with it the account name of whoever built it. -->
+  <!-- Without the first line, a release would hold the full path of its source, and with it the account name of whoever built
+       it. The second puts the line numbers for error reports into the program itself. -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+    <DebugType>embedded</DebugType>
   </PropertyGroup>
 </Project>

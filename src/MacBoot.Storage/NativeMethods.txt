@@ -41,3 +41,4 @@ FILE_ACCESS_RIGHTS
 GENERIC_ACCESS_RIGHTS
 SetThreadExecutionState
 GetNamedPipeClientProcessId
+MessageBox

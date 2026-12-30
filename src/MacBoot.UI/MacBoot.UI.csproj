@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>MacBoot</AssemblyName>
+    <Description>Makes a bootable USB drive from a macOS installer</Description>
+    <AssemblyTitle>MacBoot</AssemblyTitle>
+    <ApplicationIcon>../../assets/branding/app-icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <!-- Avalonia names every .axaml file in here with its full path, whatever Directory.Build.props says. Error reports still say
+       in which method something happened. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <!-- "dotnet publish -r win-x64" makes a program that needs nothing installed. The two libraries that draw stay next to it.
+       Inside it, .NET would unpack them into the user's temporary folder each time, even for the process with administrator
+       rights, and any other program can change files there. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+  </PropertyGroup>
+  <!-- Skia and HarfBuzz bring files for debugging them, which are larger than MacBoot itself. Those stay out. The notices in
+       their packages and in the runtime's have to go with the program. -->
+  <Target Name="ChooseFilesToPublish" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(RuntimeIdentifier)' != ''">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+      <_Skia Include="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'libSkiaSharp.dll'" />
+      <ResolvedFileToPublish Include="@(_Skia->'%(RootDir)%(Directory)../../../THIRD-PARTY-NOTICES.txt')" RelativePath="licenses/Skia and HarfBuzz.txt" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="@(ResolvedRuntimePack->'%(PackageDirectory)/THIRD-PARTY-NOTICES.TXT')" RelativePath="licenses/.NET.txt" CopyToPublishDirectory="PreserveNewest" Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.NETCore.App'" />
+    </ItemGroup>
+  </Target>
+  <ItemGroup>
+    <!-- These instead of Avalonia.Desktop, which would add the parts for Linux and the Mac. -->
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.HarfBuzz" />
+    <PackageReference Include="Avalonia.Skia" />
+    <PackageReference Include="Avalonia.Win32" />
+    <!-- Avalonia's way to the graphics card. MacBoot draws without it, so its library stays out. -->
+    <PackageReference Include="Avalonia.Angle.Windows.Natives" ExcludeAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../MacBoot.Core/MacBoot.Core.csproj" />
+    <ProjectReference Include="../MacBoot.Installer/MacBoot.Installer.csproj" />
+    <ProjectReference Include="../MacBoot.Packages/MacBoot.Packages.csproj" />
+    <ProjectReference Include="../MacBoot.Storage/MacBoot.Storage.csproj" />
+    <InternalsVisibleTo Include="MacBoot.UI.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../LICENSE" Link="LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.txt" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../assets/icons/LICENSE" Link="licenses/Lucide.txt" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

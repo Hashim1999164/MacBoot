@@ -7,5 +7,6 @@
     <InternalsVisibleTo Include="MacBoot.Packages.Tests" />
     <InternalsVisibleTo Include="MacBoot.Storage.Tests" />
     <InternalsVisibleTo Include="MacBoot.Installer.Tests" />
+    <InternalsVisibleTo Include="MacBoot.UI.Tests" />
   </ItemGroup>
 </Project>

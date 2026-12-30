@@ -16,12 +16,15 @@ internal sealed record Source(string Path, string Text)
 
     public static IEnumerable<Source> Views => App.Where(file => file.Path.EndsWith(".axaml", StringComparison.Ordinal));
 
+    /// <summary>Everything that belongs to the window.</summary>
+    public static IEnumerable<Source> Window => App.Where(file => file.Path.StartsWith("src/MacBoot.UI/", StringComparison.Ordinal));
+
     public static IEnumerable<Source> Tools { get; } = Read("tools", ".cs");
 
     public static string Root { get; } = FindRoot();
 
     /// <summary>The text without comments, so that explaining a forbidden thing isn't forbidden.</summary>
-    public string Statements => Regex.Replace(Text, @"(?<!:)//[^\n]*", string.Empty);
+    public string Statements => Regex.Replace(Text, @"(?<!:)//[^\n]*|<!--.*?-->", string.Empty, RegexOptions.Singleline);
 
     public static string ReadFile(string path) => File.ReadAllText(System.IO.Path.Combine(Root, path));
 

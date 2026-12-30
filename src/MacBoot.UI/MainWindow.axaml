@@ -1,0 +1,26 @@
+<Window x:Class="MacBoot.UI.MainWindow" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="using:MacBoot.UI"
+        x:DataType="ui:MainModel" Title="MacBoot" Width="580" Height="620" MinWidth="480" MinHeight="500" WindowStartupLocation="CenterScreen"
+        DragDrop.AllowDrop="True">
+  <Grid RowDefinitions="Auto,Auto,*">
+    <Grid Margin="24,18" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+      <Viewbox Width="48" Height="48">
+        <Canvas Width="16" Height="16">
+          <Path Data="{StaticResource AppIcon.Plug}" Fill="{StaticResource AppIconPlug}" />
+          <Path Data="{StaticResource AppIcon.Contacts}" Fill="{StaticResource AppIconMark}" />
+          <Path Data="{StaticResource AppIcon.Body}" Fill="{StaticResource AppIconBody}" />
+          <Path Data="{StaticResource AppIcon.Arrow}" Fill="{StaticResource AppIconMark}" />
+        </Canvas>
+      </Viewbox>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+        <TextBlock Classes="title" Text="macOS USB Creator" AutomationProperties.HeadingLevel="1" />
+        <TextBlock Classes="muted" FontSize="13" Text="Create a bootable macOS installer" />
+      </StackPanel>
+      <Button x:Name="LogsButton" Grid.Column="2" Classes="icon" VerticalAlignment="Center" Click="OnViewLogs"
+              ToolTip.Tip="View logs" AutomationProperties.Name="View logs">
+        <ui:LineIcon Classes="small" Data="{StaticResource Icon.Logs}" />
+      </Button>
+    </Grid>
+    <Border Grid.Row="1" Classes="divider" />
+    <ContentControl x:Name="PageHost" Grid.Row="2" Content="{Binding Page}" />
+  </Grid>
+</Window>

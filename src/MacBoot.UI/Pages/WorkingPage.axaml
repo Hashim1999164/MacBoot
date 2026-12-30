@@ -1,0 +1,38 @@
+<UserControl x:Class="MacBoot.UI.Pages.WorkingPage" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="using:MacBoot.UI"
+             x:DataType="ui:WorkingModel">
+  <Grid RowDefinitions="*,Auto,Auto">
+    <ScrollViewer>
+      <StackPanel Margin="24,20,24,18">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="page heading" Text="Creating macOS installer" AutomationProperties.HeadingLevel="2" />
+          <TextBlock Grid.Column="1" Classes="heading" Text="{Binding Percent}" />
+        </Grid>
+        <ProgressBar Margin="0,10,0,8" Maximum="1" Value="{Binding Fraction}" IsIndeterminate="{Binding IsIndeterminate}" AutomationProperties.Name="Progress of the current step" />
+        <WrapPanel>
+          <!-- A screen reader says this whenever it changes. The amount changes ten times a second, so it's by itself. -->
+          <TextBlock Classes="help" Text="{Binding Detail}" AutomationProperties.LiveSetting="Polite" />
+          <TextBlock Classes="help" Text="{Binding Amount, StringFormat=' · {0}'}" IsVisible="{Binding !IsIndeterminate}" />
+        </WrapPanel>
+        <Border Classes="divider" Margin="0,18" />
+        <ItemsControl ItemsSource="{Binding Steps}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="ui:Step">
+              <Grid Margin="0,0,0,14" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <ui:LineIcon Classes="accent" Data="{StaticResource Icon.CircleCheck}" IsVisible="{Binding IsDone}" />
+                <ui:LineIcon Classes="accent" Data="{StaticResource Icon.CircleDot}" IsVisible="{Binding IsRunning}" />
+                <ui:LineIcon Classes="muted" Data="{StaticResource Icon.Circle}" IsVisible="{Binding IsWaiting}" />
+                <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding Text}" Classes.muted="{Binding IsWaiting}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Grid Margin="0,6,0,0" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <ui:LineIcon Classes="small muted" VerticalAlignment="Top" Margin="2,0" Data="{StaticResource Icon.Info}" />
+          <TextBlock Grid.Column="1" Classes="help" Text="Leave the USB drive connected and the PC switched on. If it's a laptop, connect the charger." />
+        </Grid>
+      </StackPanel>
+    </ScrollViewer>
+    <Border Grid.Row="1" Classes="divider" />
+    <Button Grid.Row="2" Margin="24,16" Content="Cancel operation" IsEnabled="{Binding !IsCancelling}" Click="OnCancel" />
+  </Grid>
+</UserControl>

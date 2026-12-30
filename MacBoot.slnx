@@ -5,6 +5,7 @@
     <Project Path="src/MacBoot.Installer/MacBoot.Installer.csproj" />
     <Project Path="src/MacBoot.Packages/MacBoot.Packages.csproj" />
     <Project Path="src/MacBoot.Storage/MacBoot.Storage.csproj" />
+    <Project Path="src/MacBoot.UI/MacBoot.UI.csproj" />
     <Project Path="src/MacBoot.Verification/MacBoot.Verification.csproj" />
   </Folder>
   <Folder Name="/tests/">
@@ -15,6 +16,7 @@
     <Project Path="tests/MacBoot.Rules.Tests/MacBoot.Rules.Tests.csproj" />
     <Project Path="tests/MacBoot.Storage.Tests/MacBoot.Storage.Tests.csproj" />
     <Project Path="tests/MacBoot.TestKit/MacBoot.TestKit.csproj" />
+    <Project Path="tests/MacBoot.UI.Tests/MacBoot.UI.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/MacBoot.Lab/MacBoot.Lab.csproj" />

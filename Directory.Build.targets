@@ -1,0 +1,5 @@
+<Project>
+  <!-- Avalonia's packages report every build to their makers. MacBoot reports nothing to anybody, so this empty step takes
+       the place of theirs. -->
+  <Target Name="AvaloniaStats" />
+</Project>

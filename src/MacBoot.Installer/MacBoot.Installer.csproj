@@ -6,5 +6,6 @@
     <ProjectReference Include="../MacBoot.Storage/MacBoot.Storage.csproj" />
     <ProjectReference Include="../MacBoot.Verification/MacBoot.Verification.csproj" />
     <InternalsVisibleTo Include="MacBoot.Installer.Tests" />
+    <InternalsVisibleTo Include="MacBoot.UI.Tests" />
   </ItemGroup>
 </Project>

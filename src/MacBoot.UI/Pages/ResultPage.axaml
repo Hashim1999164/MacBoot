@@ -1,0 +1,50 @@
+<UserControl x:Class="MacBoot.UI.Pages.ResultPage" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="using:MacBoot.UI"
+             x:DataType="ui:ResultModel">
+  <Grid RowDefinitions="*,Auto,Auto">
+    <ScrollViewer>
+      <StackPanel Margin="24,24,24,18" Spacing="14">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <Panel VerticalAlignment="Top" Margin="0,2">
+            <ui:LineIcon Classes="accent" Width="24" Height="24" Data="{StaticResource Icon.CircleCheck}" IsVisible="{Binding IsFinished}" />
+            <ui:LineIcon Classes="error" Width="24" Height="24" Data="{StaticResource Icon.CircleX}" IsVisible="{Binding IsProblem}" />
+            <ui:LineIcon Classes="muted" Width="24" Height="24" Data="{StaticResource Icon.Info}" IsVisible="{Binding IsCancelled}" />
+          </Panel>
+          <TextBlock Grid.Column="1" Classes="page title" Text="{Binding Title}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
+        </Grid>
+        <ItemsControl ItemsSource="{Binding Text}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <TextBlock Margin="0,0,0,8" Text="{Binding}" TextWrapping="Wrap" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ItemsControl ItemsSource="{Binding Notes}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <Grid Margin="0,0,0,10" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <ui:LineIcon Classes="small muted" VerticalAlignment="Top" Data="{StaticResource Icon.Info}" />
+                <TextBlock Grid.Column="1" Classes="help" Text="{Binding}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+    <Border Grid.Row="1" Classes="divider" />
+    <StackPanel Grid.Row="2" Margin="24,16" Spacing="12">
+      <!-- Above the buttons, so that they stay where they are when it appears. -->
+      <TextBlock Classes="help" HorizontalAlignment="Center" TextAlignment="Center" Text="{Binding Ejected}" IsVisible="{Binding Ejected, Converter={x:Static ObjectConverters.IsNotNull}}"
+                 AutomationProperties.LiveSetting="Assertive" />
+      <UniformGrid Rows="1" ColumnSpacing="8">
+        <Button x:Name="LogsButton" Content="View Logs" Click="OnViewLogs" />
+        <Button Classes.primary="{Binding !IsFinished}" Content="{Binding Back}" Click="OnBack" />
+        <Button Classes="primary" IsVisible="{Binding IsFinished}" IsEnabled="{Binding CanEject}" Click="OnEject" AutomationProperties.Name="Eject USB">
+          <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="8">
+            <ui:LineIcon Classes="small" Data="{StaticResource Icon.Eject}" />
+            <TextBlock Grid.Column="1" Text="Eject USB" />
+          </Grid>
+        </Button>
+      </UniformGrid>
+    </StackPanel>
+  </Grid>
+</UserControl>
