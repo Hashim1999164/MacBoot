@@ -16,12 +16,12 @@ mount=$(mktemp -d)
 trap 'umount "$mount" 2>/dev/null; rmdir "$mount"; hdiutil detach "$disk" -quiet || echo "$disk is still attached."' EXIT
 raw=${disk/disk/rdisk}
 failed=0
-check() { local name=$1; shift; if output=$("$@" 2>&1); then echo "ok      $name"; else echo "FAILED  $name"; echo "$output" | tail -5; failed=1; fi; }
+check() { local name=$1; shift; if output=$("$@" 2>&1); then echo "ok      $name"; else echo "FAILED  $name"; echo "$output" | tail -5; failed=1; return 1; fi; }
 
 echo "$attached"
 check "FAT32 volume (fsck_msdos)" limited 60 fsck_msdos -n "${raw}s1"
 check "HFS+ volume (fsck_hfs)" limited 600 fsck_hfs -fn "${raw}s2"
-check "macOS opens the volume" limited 60 mount -t hfs -o rdonly,nobrowse "${disk}s2" "$mount"
+check "macOS opens the volume" limited 60 mount -t hfs -o rdonly,nobrowse "${disk}s2" "$mount" || { echo "Without the volume, nothing else can be checked."; exit 1; }
 blessed=$(limited 30 bless --info "$mount" 2>&1)
 if [[ -e $mount/System ]]; then
   check "startup program is boot.efi (bless)" grep -q "Blessed System File is .*/System/Library/CoreServices/boot.efi" <<< "$blessed"
