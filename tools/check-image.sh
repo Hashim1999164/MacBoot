@@ -23,7 +23,17 @@ check "FAT32 volume (fsck_msdos)" limited 60 fsck_msdos -n "${raw}s1"
 check "HFS+ volume (fsck_hfs)" limited 600 fsck_hfs -fn "${raw}s2"
 check "macOS opens the volume" limited 60 mount -t hfs -o rdonly,nobrowse "${disk}s2" "$mount"
 blessed=$(limited 30 bless --info "$mount" 2>&1)
-check "startup program is boot.efi (bless)" grep -q "Blessed System File is .*/System/Library/CoreServices/boot.efi" <<< "$blessed"
+if [[ -e $mount/System ]]; then
+  check "startup program is boot.efi (bless)" grep -q "Blessed System File is .*/System/Library/CoreServices/boot.efi" <<< "$blessed"
+else
+  no_startup_program() { ! grep -q "Blessed System File is" <<< "$blessed"; }
+  check "no startup program, because the drive has nothing for Intel Macs (bless)" no_startup_program
+fi
+
+# What Macs with Apple silicon look for, see docs/FEASIBILITY.md.
+value() { limited 10 plutil -extract "$1" raw -o - "$mount/.IAPhysicalMedia"; }
+marker() { value ProductVersion && value ProductBuildVersion && [[ -x "$mount/$(value AppName)/Contents/MacOS/InstallAssistant_springboard" ]]; }
+check "the marker names a version, a build and an app that's there (.IAPhysicalMedia)" marker
 for app in "$mount"/*.app; do
   # "--no-strict", because the default mode also refuses the app when Apple's own tools unpack it.
   check "Apple's signature on $(basename "$app") (codesign)" limited 300 codesign --verify --deep --no-strict "$app"

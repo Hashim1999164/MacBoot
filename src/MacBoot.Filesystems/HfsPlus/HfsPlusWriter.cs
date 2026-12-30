@@ -90,16 +90,15 @@ public sealed class HfsPlusWriter : IDisposable
     public byte[] AddFile(string path, long size, Stream contents, HfsPlusAttributes attributes, CancellationToken cancel) =>
         WriteContents(AddItem(path, ItemKind.File, attributes), size, contents, cancel);
 
-    /// <summary>
-    /// Writes the indexes and the volume header. The boot folder and file are what "bless" records on a Mac: where the
-    /// firmware should look for the program that starts macOS.
-    /// </summary>
-    public void Finish(string bootFolder, string bootFile, CancellationToken cancel)
+    /// <summary>Writes the indexes and the volume header.</summary>
+    /// <param name="bootFile">
+    /// What "bless" records on a Mac: the program that the firmware of an Intel Mac starts. Null for a volume without one.
+    /// </param>
+    public void Finish(string? bootFile, CancellationToken cancel)
     {
+        var boot = bootFile is null ? null : FindFile(bootFile);
         FlushBuffer();
         WaitForWrite();
-        var folderId = _folders[bootFolder].Id;
-        var fileId = _items.Single(item => item.ParentId == folderId && item.Name == HfsPlusNames.ToStored(bootFile)).Id;
         var next = (uint)(_bufferStart / BlockSize);
 
         Fork Place(long size)
@@ -135,7 +134,7 @@ public sealed class HfsPlusWriter : IDisposable
         _volume.Flush();
 
         // The first and last 1024 bytes of a volume are reserved around the two copies of its header.
-        var header = VolumeHeader(folderId, fileId, next, bitmap, extents, catalog, attributes);
+        var header = VolumeHeader(boot?.ParentId ?? 0, boot?.Id ?? 0, next, bitmap, extents, catalog, attributes);
         var last = new byte[BlockSize];
         header.CopyTo(last, BlockSize - 1024);
         _volume.Write(_volume.Length - BlockSize, last);
@@ -150,16 +149,26 @@ public sealed class HfsPlusWriter : IDisposable
 
     private Item AddItem(string path, ItemKind kind, HfsPlusAttributes attributes)
     {
-        var slash = path.LastIndexOf('/');
-        if (!_folders.TryGetValue(slash < 0 ? string.Empty : path[..slash], out var parent))
-        {
-            throw new InvalidDataException($"The folder of \"{path}\" doesn't exist.");
-        }
-
-        var item = new Item(_nextId++, parent.Id, HfsPlusNames.ToStored(path[(slash + 1)..]), kind, attributes);
+        var (parent, name) = Locate(path);
+        var item = new Item(_nextId++, parent.Id, name, kind, attributes);
         parent.Children++;
         _items.Add(item);
         return item;
+    }
+
+    private Item FindFile(string path)
+    {
+        var (parent, name) = Locate(path);
+        return _items.Find(item => item.ParentId == parent.Id && item.Name == name) ?? throw new InvalidDataException($"There's no \"{path}\" on the volume.");
+    }
+
+    /// <summary>The folder that an item goes into, and the item's name as the volume keeps it.</summary>
+    private (Item Folder, string Name) Locate(string path)
+    {
+        var slash = path.LastIndexOf('/');
+        return _folders.TryGetValue(slash < 0 ? string.Empty : path[..slash], out var folder)
+            ? (folder, HfsPlusNames.ToStored(path[(slash + 1)..]))
+            : throw new InvalidDataException($"The folder of \"{path}\" doesn't exist.");
     }
 
     private byte[] WriteContents(Item item, long size, Stream contents, CancellationToken cancel)
@@ -370,6 +379,7 @@ public sealed class HfsPlusWriter : IDisposable
         Set(76, 1); // text encodings in use: MacRoman
 
         // "Finder info": 0 and 5 are the folder with the boot program, 1 is the program itself, 6 and 7 a random volume ID.
+        // Zero means that there's no such program.
         Set(80, bootFolder);
         Set(84, bootFile);
         Set(100, bootFolder);

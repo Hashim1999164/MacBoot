@@ -7,4 +7,5 @@ namespace MacBoot.Verification;
 public sealed record RecordedItem(string Path, int Mode, uint UserId, uint GroupId, DateTimeOffset Modified, long Size, string? Sha256 = null, string? Target = null);
 
 /// <summary>Everything the verifier compares a finished drive with.</summary>
-public sealed record MediaRecord(string VolumeName, string BootFolder, string BootFile, IReadOnlyList<RecordedItem> Items);
+/// <param name="BootFile">The file that the firmware of an Intel Mac starts. Null if the drive has nothing for Intel Macs.</param>
+public sealed record MediaRecord(string VolumeName, string? BootFile, IReadOnlyList<RecordedItem> Items);

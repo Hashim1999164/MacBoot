@@ -1,10 +1,12 @@
 # Feasibility report
 
-Written 30 December 2026. This report answers the first task in [SPEC.md](SPEC.md): can a Windows program turn Apple's macOS installer into a bootable USB drive, without another Mac?
+Written 30 December 2026, and extended the day after with macOS 27 and Macs with Apple silicon. This report answers the first task in [SPEC.md](SPEC.md): can a Windows program turn Apple's macOS installer into a bootable USB drive, without another Mac?
 
 ## The answer
 
-**Yes for macOS 11 to 26 on Intel Macs, with one question left that only hardware can answer: does a Mac start from the finished drive?**
+**Yes for macOS 11 to 27, with one question left that only hardware can answer: does a Mac start from the finished drive?**
+
+MacBoot goes by what's inside a package and not by its version. So it also takes a macOS that's newer than MacBoot, [as far as anybody can know](#a-macos-that-macboot-doesnt-know).
 
 Every step has been built, and none needs Apple's tools, a second Mac, a driver or paid software. Each step that could be tried without a Mac's firmware has been tried with Apple's real files, and the whole job in Windows 11 with a virtual USB stick, as the table shows. Nothing has been booted yet, so no macOS version is called Supported. [COMPATIBILITY.md](COMPATIBILITY.md) keeps that list.
 
@@ -13,8 +15,8 @@ Every step has been built, and none needs Apple's tools, a second Mac, a driver 
 | Tell a macOS installer from any other file, read its version and build | yes | all seven current installers, 11.7.11 to 27.3.1 | |
 | Check that Apple signed the package | yes | the same seven | |
 | Check the whole package against Apple's checksums | yes | all 12.4 GB of Monterey 12.7.4; copies of it with one changed bit, cut short, or with something added are refused | the larger versions |
-| Unpack the installer app | yes | the real app of all seven; for three of them, Python unpacks the same bytes and Apple's `codesign` accepts the result | |
-| Pick the right startup files | yes | six Intel versions; every file matches Apple's signed boot manifest | |
+| Unpack the installer app | yes | the real app of all seven; for four of them, another program unpacks the same bytes and Apple's `codesign` accepts the result | |
+| Pick the right startup files for Intel Macs | yes | the six versions that have them; every file matches Apple's signed boot manifest | |
 | Unpack the recovery system | yes | the complete one of Monterey 12.7.4: it matches Apple's 107 checksums, and `hdiutil` accepts it; of the others, the start and the end | the other versions |
 | Write the partition table, FAT32 and HFS+ | yes | a virtual USB stick of 62 GB with all of Monterey 12.7.4, written by Windows 11; `fsck_hfs`, `fsck_msdos`, `bless` and macOS itself accept it, and every file is the same as in Apple's package | a real drive |
 | Read the finished drive back and compare it | yes | the same stick; a single changed bit is found | a real drive |
@@ -22,25 +24,45 @@ Every step has been built, and none needs Apple's tools, a second Mac, a driver 
 | Write to a USB drive on Windows | yes | Windows 11 with virtual sticks | a real drive, Windows 10 |
 | Run the disk work in a second process with administrator rights | yes | Windows 11, from an administrator's account and from a normal one | |
 | Do all of this from a window | yes | Windows 11, with the mouse and with the keyboard alone | a PC that isn't virtual, a real screen reader |
-| Start a Mac from the drive, open the installer, install macOS | | **not tested** | an Intel Mac |
+| Start a Mac from the drive, open the installer, install macOS | | **not tested** | an Intel Mac, and a Mac with Apple silicon |
 
-If the layout below turns out not to start a Mac, there is a second one that other people report booting on real Macs. See [SlickStick](#existing-projects-worth-studying).
+If the layout for Intel Macs turns out not to start one, there is a second one that other people report booting on real Macs. See [SlickStick](#existing-projects-worth-studying).
 
 ## How an installer drive works
 
 Apple's own tool, `createinstallmedia`, only runs on macOS, and Apple doesn't document what it produces. The layout here was put together from several independent sources, listed at the end, and it wasn't compared with an Apple-made drive.
 
-What happens on an Intel Mac:
+Every drive gets the same few things. What Intel Macs need on top of that is added when the package has it, and it does no harm to the others.
+
+### On every drive
+
+| Path on the drive | Where it comes from |
+| --- | --- |
+| `/Install macOS ….app/` | the package's `Payload` |
+| `…/Contents/SharedSupport/SharedSupport.dmg` | the complete `.pkg` file, byte for byte |
+| `/.IAPhysicalMedia` | written by MacBoot: the app's name, version and build |
+| `/.VolumeIcon.icns` | the app's own icon. It's only the picture next to the drive's name |
+
+The app installs macOS from `SharedSupport.dmg`. That it's the whole package isn't a guess: in all seven packages, a script of Apple's puts the package itself in that place after installing the app. It's also why a drive needs so much space.
+
+For a Mac with Apple silicon, that's all:
+
+1. It [always begins to start from its own disk](https://eclecticlight.co/2025/02/21/how-external-bootable-disks-work-with-apple-silicon-macs/). Holding the power button opens the startup options there.
+2. They list a drive if it has a partition of the type "Apple HFS+", formatted as HFS+, and at its top the file `.IAPhysicalMedia` with three things in it: a version, a build, and the name of an app that's there.
+3. When the user chooses it, the Mac takes the rest from that app. Nothing on the drive has to be marked for starting, as it is for Intel Macs.
+
+Apple doesn't write about steps 2 and 3. They come from [SlickStick](https://github.com/mjevange/slickstick/blob/HEAD/docs/recognition-rules.md), whose author changed one thing at a time on a drive with macOS 27 and tried each on a real M1. Its drives without Apple's tool were listed and opened the installer. Whether macOS then installs completely wasn't tried there. No second source was found.
+
+### For Intel Macs
+
+An Intel Mac starts from the drive itself:
 
 1. The firmware finds the HFS+ volume and runs the program its header points at, `boot.efi`.
 2. `boot.efi` reads `com.apple.Boot.plist`, loads the kernel, and tells it to use `BaseSystem.dmg` as its disk. The kernel checks that image against `BaseSystem.chunklist`, which Apple signed.
 3. The recovery system in that image starts, finds the file `.IAPhysicalMedia`, and opens the installer app that it names.
-4. The app installs macOS from `SharedSupport.dmg` inside itself. That file is the whole package from Apple, byte for byte. This is why a drive needs so much space.
 
 | Path on the drive | Where it comes from in Apple's package |
 | --- | --- |
-| `/Install macOS ….app/` | the package's `Payload` |
-| `…/Contents/SharedSupport/SharedSupport.dmg` | the complete `.pkg` file |
 | `/System/Library/CoreServices/boot.efi` and `bootbase.efi` | `AssetData/boot/Firmware/System/Library/CoreServices/bootbase.efi` |
 | `/System/Library/KernelCollections/BootKernelExtensions.kc` | `AssetData/boot/System/Library/KernelCollections/BootKernelExtensions.kc` |
 | `/Firmware/BaseSystem.dmg.x86.trustcache` | `AssetData/boot/Firmware/BaseSystem.dmg.x86.trustcache` |
@@ -49,10 +71,33 @@ What happens on an Intel Mac:
 | `/BaseSystem/BaseSystem.dmg` | macOS 11: `AssetData/Restore/BaseSystem.dmg`; from 12: unpacked from `AssetData/payloadv2/basesystem_patches/x86_64BaseSystem.dmg` |
 | `/BaseSystem/BaseSystem.chunklist` | `AssetData/Restore/BaseSystem.chunklist` |
 | `/Library/Preferences/SystemConfiguration/com.apple.Boot.plist` | written by MacBoot: `root-dmg=file:///BaseSystem/BaseSystem.dmg` |
-| `/.IAPhysicalMedia` | written by MacBoot: the app's name, version and build |
-| `/.VolumeIcon.icns` | the app's own icon |
 
 The strongest evidence for this layout comes from Apple: the package holds a set of signed boot manifests named `InstallerBoot`, whose folder tree has the same paths as the drive. MacBoot compares the startup files with them before it erases anything.
+
+A package has either all of these files or not one of them. If only some are there, MacBoot refuses the package instead of making a drive that an Intel Mac can't use.
+
+### What the seven packages have in common
+
+| | macOS 11 to 26 | macOS 27 |
+| --- | --- | --- |
+| Description, app, and a disk image with an index and one archive | the same | the same |
+| A script that puts the whole package in the place of `SharedSupport.dmg` | yes | yes |
+| The build is in the package's own version: `26.2.91` is build 26C91 | yes | yes |
+| Startup files for Macs with Apple silicon | yes | yes |
+| Startup files for Intel Macs | yes | none |
+| Intel models in the index | 61, 42, 26, 19, 17 and 7 | 0 |
+
+macOS 27 is the first one that doesn't run on Intel Macs. Apart from that, nothing that MacBoot uses has changed since macOS 11.
+
+### A macOS that MacBoot doesn't know
+
+Apple brings out a new macOS every year. MacBoot is made so that this doesn't stop it:
+
+- Name, build and size come from the package's own description, which Apple's signature covers. MacBoot holds no list of versions. The only thing it knows is which release was the newest when it was made.
+- What's inside the disk image is only needed for two things: the exact version, and the files for Intel Macs. If a macOS newer than 27 is packed differently in there, MacBoot leaves that alone and makes the drive with the rest. The window then says that this macOS is newer than MacBoot. In a macOS up to 27, the same thing means that the file is damaged, and MacBoot refuses it.
+- All of Apple's checksums are compared before anything is erased, whatever the version.
+
+Three things would stop MacBoot. If Apple signs with another root certificate, or packs the app in a way that MacBoot can't open, it refuses the package before it erases anything. If Macs begin to look for something else on a drive, only a test on a Mac can show it.
 
 ## Package formats
 
@@ -77,8 +122,9 @@ The drive needs a GUID partition table, a small FAT32 partition as Apple's Disk 
 
 ## Known limits
 
-- **macOS 27** has no startup files for Intel Macs, so there's nothing MacBoot could put on a drive for them.
-- **Macs with Apple silicon** start from USB drives in another way. SlickStick reports that they accept a drive with an HFS+ volume and `.IAPhysicalMedia`. That's a separate milestone, and MacBoot promises nothing for it.
+- **macOS 27** doesn't run on Intel Macs, so a drive with it is only for Macs with Apple silicon.
+- **Macs with Apple silicon** [always begin on their own disk](https://eclecticlight.co/2025/02/21/how-external-bootable-disks-work-with-apple-silicon-macs/). If the system parts there are gone, no installer drive starts such a Mac, whoever made the drive.
+- **Installing needs the internet**, also from a drive: the installer gets the firmware for the model [from Apple](https://support.apple.com/101578).
 - **Intel Macs with a T2 chip** ([most models from 2018 to 2020, and the iMac Pro](https://support.apple.com/103265)) refuse to start from any USB drive until that is allowed in [Startup Security Utility](https://support.apple.com/102522), which needs the Mac's existing recovery system. SlickStick also reports that installing offline can fail there when the T2 chip itself needs an update.
 - **macOS 10.13 to 10.15** aren't supported yet.
 - **Large USB hard drives and SSDs** aren't offered as targets, on purpose. Windows reports them as fixed disks, like the ones people keep their files on.
@@ -87,7 +133,12 @@ The drive needs a GUID partition table, a small FAT32 partition as Apple's Disk 
 
 ## Proposed first version
 
-One tested combination before anything else: **macOS Monterey 12.7.6 on an Intel Mac without a T2 chip**, for example a MacBook Pro or iMac from 2015 to 2017. Those Macs have no startup security in the way, the package is one of the smallest, and it fits on a 16 GB drive.
+One tested combination for each kind of Mac before anything else:
+
+- **macOS Monterey 12.7.6 on an Intel Mac without a T2 chip**, for example a MacBook Pro or iMac from 2015 to 2017. Those Macs have no startup security in the way, the package is one of the smallest, and it fits on a 16 GB drive.
+- **macOS 27 on any Mac with Apple silicon.**
+
+And in this order:
 
 1. Choose an existing `.pkg` file, choose a USB drive, confirm, wait, eject.
 2. Then the download from Apple, because the first step already works without it.
@@ -99,7 +150,7 @@ No code was copied from any of them.
 
 | Project | Licence | What it's useful for |
 | --- | --- | --- |
-| [SlickStick](https://github.com/mjevange/slickstick) | MIT | Builds macOS installer drives on Linux. Its notes compare its result with an Apple-made drive and report boots and full installs on real Macs. Its Intel layout is different from MacBoot's: the contents of a recovery image become the volume itself. That's the fallback if MacBoot's layout doesn't start. |
+| [SlickStick](https://github.com/mjevange/slickstick) | MIT | Builds macOS installer drives on Linux. Its notes compare its result with an Apple-made drive and report boots on real Macs of both kinds, and full installs on Intel Macs. For Macs with Apple silicon, its drives hold the same as MacBoot's. Its Intel layout is different: the contents of a recovery image become the volume itself. That's the fallback if MacBoot's layout doesn't start. |
 | [Rufus](https://github.com/pbatard/rufus) | GPL-3.0 | How to write to USB drives on Windows without Windows getting in the way |
 | [gibMacOS](https://github.com/corpnewt/gibMacOS) | MIT | Apple's catalogs |
 | [macOS ISO Builder](https://github.com/LongQT-sea/macos-iso-builder) | GPL-3.0 | Which installers exist and how large they are |
@@ -148,6 +199,7 @@ In short: every format has tests with small files made for the purpose, a second
 | Question | How it will be answered |
 | --- | --- |
 | Does an Intel Mac start from this layout? | boot test with macOS 12.7.6 |
+| Does a Mac with Apple silicon list the drive, open the installer and install macOS? | boot test with macOS 27.3.1 |
 | Does Windows count media changes when nobody changed anything, for example after a USB drive has slept? Then MacBoot stops without need. | a long check of an installer with a real drive. Virtual sticks never sleep |
 | Does Windows ever refuse to overwrite the last sectors of a USB drive? Rufus notes that it sometimes does. Windows 11 never did so far. | more drives |
 | Do antivirus programs other than Microsoft's get in the way? | reports from people who use them |
@@ -160,6 +212,8 @@ In short: every format has tests with small files made for the purpose, a second
 - Chunk list: `bsd/kern/chunklist.h` in [Apple's XNU source](https://github.com/apple-oss-distributions/xnu)
 - What's inside installer apps: [The Eclectic Light Company](https://eclecticlight.co/2021/09/20/inside-macos-installer-apps-and-disks/)
 - `root-dmg` on finished drives: [big-sur-micropatcher](https://github.com/barrykn/big-sur-micropatcher) and [Clover](https://github.com/CloverHackyColor/CloverBootloader)
-- Starting from external drives: [Apple Support: Startup Security Utility](https://support.apple.com/102522)
+- What a Mac with Apple silicon looks for on a drive: [SlickStick's tests on an M1](https://github.com/mjevange/slickstick/blob/HEAD/docs/recognition-rules.md)
+- How such a Mac starts: The Eclectic Light Company, [in general](https://eclecticlight.co/2025/02/21/how-external-bootable-disks-work-with-apple-silicon-macs/) and [with macOS 27](https://eclecticlight.co/2026/09/29/create-an-external-boot-disk-in-golden-gate/)
+- Starting from external drives: Apple Support, [Create a bootable installer for macOS](https://support.apple.com/101578) and [Startup Security Utility](https://support.apple.com/102522)
 - Windows: the pages linked next to the code in `src/MacBoot.Storage`
 - Everything about the packages themselves was read from the seven installers named in [COMPATIBILITY.md](COMPATIBILITY.md)

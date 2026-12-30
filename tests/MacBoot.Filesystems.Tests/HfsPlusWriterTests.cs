@@ -70,6 +70,27 @@ public class HfsPlusWriterTests
     }
 
     [Fact]
+    public void A_volume_without_a_startup_file_points_at_none()
+    {
+        var device = new MemoryDevice(8 << 20);
+        using (var writer = new HfsPlusWriter(device, "Test Volume"))
+        {
+            writer.AddFile("boot.efi", 3, new MemoryStream("abc"u8.ToArray()), FileAttributes, default);
+            writer.Finish(bootFile: null, default);
+        }
+
+        Assert.Equal((0u, 0u), new HfsPlusVolume(device).BootIds);
+    }
+
+    [Fact]
+    public void A_startup_file_that_was_never_added_is_a_mistake()
+    {
+        using var writer = NewWriter(new MemoryDevice(8 << 20));
+        Assert.Throws<InvalidDataException>(() => writer.Finish("System/CoreServices/other.efi", default));
+        Assert.Throws<InvalidDataException>(() => writer.Finish("Elsewhere/boot.efi", default));
+    }
+
+    [Fact]
     public void Lookups_ignore_case_like_a_Mac_does()
     {
         var volume = new HfsPlusVolume(Write(writer =>
@@ -322,7 +343,7 @@ public class HfsPlusWriterTests
         fill(writer);
         writer.AddFolder("System/CoreServices", FolderAttributes);
         writer.AddFile("System/CoreServices/boot.efi", 5, new MemoryStream([1, 2, 3, 4, 5]), FileAttributes, default);
-        writer.Finish("System/CoreServices", "boot.efi", default);
+        writer.Finish("System/CoreServices/boot.efi", default);
         return device;
     }
 

@@ -12,6 +12,7 @@ BLOCK = 1 << 24
 STARTUP = "AssetData/boot/"
 MANIFESTS = STARTUP + "Firmware/Manifests/InstallerBoot/"
 CHECKSUMS = "AssetData/Restore/BaseSystem.chunklist"
+MARKER, ICON = ".IAPhysicalMedia", ".VolumeIcon.icns"
 problems = []
 
 
@@ -45,6 +46,9 @@ def compare(drive, package, shared, bom):
 
     expect(same(os.path.join(drive, copy), package), f"the copy of the package ({os.path.getsize(package):,} bytes)")
     compare_app(drive, app, found, bom, ignore={copy, os.path.dirname(copy)})
+    icons = [os.path.join(drive, icon) for icon in found if icon.startswith(app + "/") and icon.endswith(".icns")]
+    expect(any(same(icon, os.path.join(drive, ICON)) for icon in icons), "the icon of the drive is one of the app's")
+    compare_marker(drive, app, shared)
     compare_startup_files(drive, app, found, shared)
 
 
@@ -68,23 +72,37 @@ def compare_app(drive, app, found, bom, ignore):
     expect(listed and not wrong, f"the app ({len(listed):,} files, folders and links)", wrong)
 
 
+def compare_marker(drive, app, shared):
+    """Macs with Apple silicon list a drive if this file has all three values and the app is there."""
+    with open(os.path.join(drive, MARKER), "rb") as file:
+        marker = plistlib.load(file)
+    versions = set()
+    for root, _, files in os.walk(shared):
+        for name in files:
+            if name.endswith("_MacSoftwareUpdate.xml"):
+                with open(os.path.join(root, name), "rb") as file:
+                    versions |= {(asset["OSVersion"], asset["Build"]) for asset in plistlib.load(file)["Assets"]}
+    version = (marker.get("ProductVersion"), marker.get("ProductBuildVersion"))
+    expect(marker.get("AppName") == app and versions == {version}, f"the marker names the app and macOS {' '.join(map(str, version))}, like the package")
+
+
 def compare_startup_files(drive, app, found, shared):
     archives = [os.path.join(root, name) for root, _, files in os.walk(shared) for name in files if name.endswith(".zip")]
     archives = [archive for archive in map(zipfile.ZipFile, archives) if any(name.endswith("/bootbase.efi") for name in archive.namelist())]
+    if not archives:
+        others = [path for path in found if path != app and not path.startswith(app + "/") and path not in (MARKER, ICON)]
+        expect(not others, "the package has no startup files for Intel Macs, and the drive has none", others)
+        return
     expect(len(archives) == 1, "exactly one archive in the package holds startup files")
     archive, count, wrong = archives[0], 0, []
     names = set(archive.namelist())
     for path, info in sorted(found.items()):
-        if path.startswith(app + "/") or not stat.S_ISREG(info.st_mode):
+        if path.startswith(app + "/") or path in (MARKER, ICON) or not stat.S_ISREG(info.st_mode):
             continue
         full, name = os.path.join(drive, path), os.path.basename(path)
         if name == "BaseSystem.dmg":
             expect(matches_checksums(full, archive.read(CHECKSUMS)), f"the recovery system ({info.st_size:,} bytes) against Apple's checksums")
             expect(subprocess.run(["hdiutil", "verify", "-quiet", full]).returncode == 0, "the recovery system is a valid disk image (hdiutil)")
-            continue
-        if name == ".VolumeIcon.icns":
-            icons = [icon for icon in found if icon.startswith(app + "/") and icon.endswith(".icns")]
-            expect(any(same(os.path.join(drive, icon), full) for icon in icons), "the icon of the drive is one of the app's")
             continue
         source = (CHECKSUMS if name == "BaseSystem.chunklist"
                   else MANIFESTS + path if name.endswith(".im4m")

@@ -26,8 +26,8 @@ public static class MediaVerifier
             CheckVolume(volume, main, entries);
             Expect(volume.Name == HfsPlusNames.FromStored(HfsPlusNames.ToStored(expected.VolumeName)), "The volume has the wrong name.");
             Expect(entries.Count == expected.Items.Count, $"The volume holds {entries.Count} items instead of {expected.Items.Count}.");
-            Expect(volume.BootIds == (volume.Find(expected.BootFolder)?.Id ?? 0, volume.Find($"{expected.BootFolder}/{expected.BootFile}")?.Id ?? 0),
-                "The volume doesn't point at its startup file.");
+            var boot = expected.BootFile is null ? null : volume.Find(expected.BootFile);
+            Expect(volume.BootIds == (boot?.ParentId ?? 0, boot?.Id ?? 0), "The volume points at the wrong startup file.");
             CheckContents(volume, expected.Items, progress, cancel);
         }
         catch (Exception error) when (error is InvalidDataException or EndOfStreamException)

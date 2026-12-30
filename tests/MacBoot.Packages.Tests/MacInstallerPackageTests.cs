@@ -29,6 +29,61 @@ public class MacInstallerPackageTests
         Assert.Equal([null, null, "Install macOS Test.app"], paths[..3]);
     }
 
+    [Fact]
+    public void A_package_without_anything_for_Intel_Macs_is_identified_too()
+    {
+        using var package = SyntheticInstaller.Open(SyntheticInstaller.ForAppleSilicon().Build());
+        Assert.Equal(("macOS Test", "27.3.1", "26C91"), (package.Name, package.Version, package.Build));
+    }
+
+    [Theory]
+    [InlineData("./Applications/Install macOS 27 Golden Gate.app", "macOS 27 Golden Gate")]
+    [InlineData("./Applications/macOS 31.app", "macOS 31")]
+    public void The_name_comes_from_the_app_whatever_Apple_calls_it(string path, string name)
+    {
+        using var package = SyntheticInstaller.Open(new SyntheticInstaller { BundlePath = path }.Build());
+        Assert.Equal((name, path["./Applications/".Length..]), (package.Name, package.AppName));
+    }
+
+    public static TheoryData<string> Changes { get; } = new("another file system", "another index", "another kind of archive", "an archive for each kind of Mac");
+
+    [Theory]
+    [MemberData(nameof(Changes))]
+    public void A_macOS_that_is_newer_than_MacBoot_may_look_different_inside(string change)
+    {
+        // Nothing in there is needed for a drive. The build comes from the package's own version number then.
+        using var package = SyntheticInstaller.Open(Changed(change, "30.1.234").Build());
+        Assert.Equal(("macOS Test", null, "30B234", "30.1.234", null), (package.Name, package.Version, package.Build, package.PackageVersion, package.Assets));
+        package.Check(null, default);
+    }
+
+    [Theory]
+    [MemberData(nameof(Changes))]
+    public void The_same_in_a_macOS_that_MacBoot_knows_means_that_the_file_is_damaged(string change)
+    {
+        Assert.Equal("damaged-package", Refusal(Changed(change, "26.2.91").Build()).Code);
+        Assert.Equal("damaged-package", Refusal(Changed(change, "strange").Build()).Code);
+    }
+
+    [Fact]
+    public void A_newer_macOS_that_still_looks_the_same_inside_is_read_like_any_other()
+    {
+        var installer = SyntheticInstaller.ForAppleSilicon();
+        (installer.PackageVersion, installer.Version, installer.BuildNumber) = ("30.1.234", "31.1", "30B234");
+        using var package = SyntheticInstaller.Open(installer.Build());
+        Assert.Equal(("31.1", "30B234"), (package.Version, package.Build));
+        Assert.NotNull(package.Assets);
+    }
+
+    [Fact]
+    public void Damage_in_a_newer_macOS_is_found_before_anything_is_written()
+    {
+        var damaged = Changed("another index", "30.1.234").Build();
+        damaged[damaged.Length / 2] ^= 1;
+        using var package = SyntheticInstaller.Open(damaged);
+        Assert.Equal("damaged-package", Assert.Throws<MacBootException>(() => package.Check(null, default)).Problem.Code);
+    }
+
     [Theory]
     [InlineData("<creation-time>2026-01-17T03:15:50</creation-time>", "2026-01-17T03:15:50")]
     [InlineData("<creation-time>2026-01-17T03:15:50Z</creation-time>", "2026-01-17T03:15:50")]
@@ -121,6 +176,10 @@ public class MacInstallerPackageTests
     [Fact]
     public void Installers_from_before_macOS_11_are_recognised_as_too_old() =>
         Assert.Equal("old-installer", Refusal(new SyntheticInstaller { HasImage = false }.Build()).Code);
+
+    [Fact]
+    public void A_newer_installer_without_the_disk_image_is_not_called_old() =>
+        Assert.Equal("unknown-installer", Refusal(new SyntheticInstaller { HasImage = false, PackageVersion = "30.0.100" }.Build()).Code);
 
     [Fact]
     public void Only_the_trusted_certificate_counts()
@@ -230,6 +289,21 @@ public class MacInstallerPackageTests
                 // Explained to the user, which is the point.
             }
         });
+    }
+
+    private static SyntheticInstaller Changed(string change, string packageVersion)
+    {
+        var installer = SyntheticInstaller.ForAppleSilicon();
+        installer.PackageVersion = packageVersion;
+        _ = change switch
+        {
+            "another file system" => (object)(installer.PartitionType = Guid.NewGuid()),
+            "another index" => installer.IndexName = "com_apple_MobileAsset_Something",
+            "another kind of archive" => installer.ArchiveNames = ["0123456789abcdef0123456789abcdef01234567.aar"],
+            "an archive for each kind of Mac" => installer.ArchiveNames = ["one.zip", "two.zip"],
+            _ => throw new ArgumentException("This change is missing.", nameof(change)),
+        };
+        return installer;
     }
 
     private static Problem Refusal(byte[] package) => Assert.Throws<MacBootException>(() => SyntheticInstaller.Open(package)).Problem;

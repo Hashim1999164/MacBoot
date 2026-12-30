@@ -73,8 +73,10 @@ static ByteSource Open(string location, string? cache) => location.StartsWith("h
 static int CheckStartupFiles(string location, string? cache)
 {
     using var package = MacInstallerPackage.Open(Open(location, cache));
-    new InstallerMedia(package).CheckBootFiles();
-    Console.WriteLine($"{package.Name} {package.Version}: startup file, kernel and trust cache match Apple's boot manifest");
+    var media = new InstallerMedia(package);
+    media.CheckBootFiles();
+    Console.WriteLine($"{package.Name} {package.Version}: "
+        + (media.BootFile is null ? "has nothing that an Intel Mac could start from" : "startup file, kernel and trust cache match Apple's boot manifest"));
     return 0;
 }
 
@@ -131,7 +133,7 @@ static int WritePartialImage(string location, string image, string? cache)
         }
     }
 
-    writer.Finish(InstallerMedia.BootFolder, InstallerMedia.BootFile, default);
+    writer.Finish(media.BootFile, default);
     new GuidPartitionTable(Guid.NewGuid(), [layout.System, layout.Main]).Write(device);
     Console.WriteLine($"{package.Name} {package.Version}: wrote \"{media.VolumeName}\" without BaseSystem.dmg and the package");
     return 0;
@@ -156,7 +158,7 @@ static int Identify(string location, string? cache)
         }
     }
 
-    Console.WriteLine($"  app: {files} files, {folders} folders, {links} links, {bytes:N0} bytes; macOS archive: {package.Assets.Names.Count():N0} entries; {watch.ElapsedMilliseconds} ms"
+    Console.WriteLine($"  app: {files} files, {folders} folders, {links} links, {bytes:N0} bytes; macOS archive: {package.Assets?.Names.Count() ?? 0:N0} entries; {watch.ElapsedMilliseconds} ms"
         + (source is HttpSource web ? $"; downloaded {ByteSize.Format(web.Fetched)}" : string.Empty));
     return 0;
 }

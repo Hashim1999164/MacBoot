@@ -18,6 +18,9 @@ public sealed class InstallerBuilder(MacInstallerPackage package, IProgress<Buil
     private byte[] _packageHash = [];
     private MediaRecord? _plan;
 
+    /// <summary>Whether Intel Macs can start from the drive too, and not only Macs with Apple silicon.</summary>
+    public bool HasIntelStartup => _media.BootFile is not null;
+
     /// <summary>The smallest drive that's certain to be large enough: an estimate at first, exact after <see cref="Prepare"/>.</summary>
     public long RequiredSize => DriveLayout.Overhead + (_plan is { } plan ? SizeOnDrive(plan) : RoundUp(package.File.Length) + _media.EstimatedSize);
 
@@ -36,7 +39,7 @@ public sealed class InstallerBuilder(MacInstallerPackage package, IProgress<Buil
         try
         {
             _packageHash = package.Check(Report(BuildStage.CheckingInstaller, package.File.Length), cancel);
-            _plan = new MediaRecord(_media.VolumeName, InstallerMedia.BootFolder, InstallerMedia.BootFile,
+            _plan = new MediaRecord(_media.VolumeName, _media.BootFile,
                 [.. rehearsal.GetAwaiter().GetResult(), Record(_media.PackageItem(_packageHash), _packageHash)]);
         }
         catch (Exception error)
@@ -127,7 +130,7 @@ public sealed class InstallerBuilder(MacInstallerPackage package, IProgress<Buil
             items.Add(Record(item, hash));
         }
 
-        writer.Finish(InstallerMedia.BootFolder, InstallerMedia.BootFile, cancel);
+        writer.Finish(_media.BootFile, cancel);
         return items;
     }
 

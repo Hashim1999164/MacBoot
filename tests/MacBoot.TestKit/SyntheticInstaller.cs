@@ -17,7 +17,6 @@ public sealed class SyntheticInstaller
 {
     private const string Boot = "AssetData/boot/";
     private const string Manifests = Boot + "Firmware/Manifests/InstallerBoot/";
-    private const string AssetFolder = "com_apple_MobileAsset_MacSoftwareUpdate";
 
     /// <param name="wrapped">True for the macOS 12 and later arrangement of the recovery system, false for macOS 11.</param>
     public SyntheticInstaller(bool wrapped = false)
@@ -64,7 +63,26 @@ public sealed class SyntheticInstaller
         ];
     }
 
+    /// <summary>
+    /// Like macOS 27, which has nothing that an Intel Mac could start from, but still a few updates for the parts of one.
+    /// </summary>
+    public static SyntheticInstaller ForAppleSilicon()
+    {
+        var installer = new SyntheticInstaller { PackageVersion = "26.2.91", Version = "27.3.1", BuildNumber = "26C91" };
+        installer.Assets.Clear();
+        installer.Assets["AssetData/Info.plist"] = PropertyList.Write([]);
+        installer.Assets[Boot + "SystemVersion.plist"] = PropertyList.Write([new("ProductVersion", "27.3.1"), new("ProductBuildVersion", "26C91")]);
+        installer.Assets[Boot + "PlatformSupport.plist"] = PropertyList.Write([]);
+        installer.Assets[Boot + "kernelcache.release.mac13g"] = TestData.Bytes(200_000, 14);
+        installer.Assets[Boot + "EFI/USBCUpdater/HPMUtil.efi"] = TestData.Bytes(20_000, 15);
+        installer.Assets["AssetData/payloadv2/basesystem_patches/arm64eBaseSystem.dmg"] = TestData.Bytes(400_000, 16);
+        return installer;
+    }
+
     public string Identifier { get; set; } = "com.apple.pkg.InstallAssistant.macOSTest";
+
+    /// <summary>The package's own version number. The first part says which macOS it is: 20 for macOS 11, 26 for macOS 27.</summary>
+    public string PackageVersion { get; set; } = "20.6.1443";
 
     public string BundlePath { get; set; } = "./Applications/Install macOS Test.app";
 
@@ -84,6 +102,14 @@ public sealed class SyntheticInstaller
 
     public bool HasImage { get; set; } = true;
 
+    public Guid PartitionType { get; set; } = PartitionTypes.AppleHfsPlus;
+
+    /// <summary>What the folder with the index is called, and the index in it.</summary>
+    public string IndexName { get; set; } = "com_apple_MobileAsset_MacSoftwareUpdate";
+
+    /// <summary>The archives that the index points at. All of them hold <see cref="Assets"/>.</summary>
+    public string[] ArchiveNames { get; set; } = ["0123456789abcdef0123456789abcdef01234567.zip"];
+
     /// <summary>When the package was made, exactly as it's written in the table of contents.</summary>
     public string CreationTime { get; set; } = "<creation-time>2026-01-17T03:15:50</creation-time>";
 
@@ -102,7 +128,7 @@ public sealed class SyntheticInstaller
         var cpio = Containers.Cpio(Payload);
         var info = PackageInfo ?? $"""
             <?xml version="1.0" encoding="utf-8"?>
-            <pkg-info identifier="{Identifier}" version="20.6.1443" format-version="2"><payload numberOfFiles="11" installKBytes="180"/><bundle path="{BundlePath}" id="com.apple.InstallAssistant.test"/></pkg-info>
+            <pkg-info identifier="{Identifier}" version="{PackageVersion}" format-version="2"><payload numberOfFiles="11" installKBytes="180"/><bundle path="{BundlePath}" id="com.apple.InstallAssistant.test"/></pkg-info>
             """;
         var (disk, table) = HasImage ? BuildDisk() : ([], []);
         var members = new List<(string Name, byte[] Stored, long Size, bool Compressed)>
@@ -170,24 +196,27 @@ public sealed class SyntheticInstaller
     {
         const int RunSize = 64 << 10;
         var zip = Containers.Zip(Assets);
-        const string Name = "0123456789abcdef0123456789abcdef01234567.zip";
-        string Asset() => $"<dict><key>Build</key><string>{BuildNumber}</string><key>OSVersion</key><string>{Version}</string><key>__RelativePath</key><string>{AssetFolder}/{Name}</string></dict>";
+        string Asset(string name) => $"<dict><key>Build</key><string>{BuildNumber}</string><key>OSVersion</key><string>{Version}</string><key>__RelativePath</key><string>{IndexName}/{name}</string></dict>";
         var index = Encoding.UTF8.GetBytes($"""
             <?xml version="1.0" encoding="UTF-8"?>
             <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-            <plist version="1.0"><dict><key>Assets</key><array>{Asset()}{Asset()}</array></dict></plist>
+            <plist version="1.0"><dict><key>Assets</key><array>{string.Concat(ArchiveNames.Concat(ArchiveNames).Select(Asset))}</array></dict></plist>
             """);
 
-        var device = new MemoryDevice((zip.Length + (16 << 20)) / RunSize * RunSize);
-        var partition = new GptPartition(PartitionTypes.AppleHfsPlus, Guid.NewGuid(), 2048, (device.Length - (2 << 20)) / 4096 * 8, "disk image");
+        var device = new MemoryDevice((zip.Length * ArchiveNames.Length + (16 << 20)) / RunSize * RunSize);
+        var partition = new GptPartition(PartitionType, Guid.NewGuid(), 2048, (device.Length - (2 << 20)) / 4096 * 8, "disk image");
         new GuidPartitionTable(Guid.NewGuid(), [partition]).Write(device);
         var attributes = new HfsPlusAttributes(0x1ED, 0, 0, DateTimeOffset.UnixEpoch.AddYears(50));
         using (var writer = new HfsPlusWriter(device.Region(partition.FirstSector * 512, partition.SectorCount * 512), "Shared Support"))
         {
-            writer.AddFolder(AssetFolder, attributes);
-            writer.AddFile($"{AssetFolder}/{Name}", zip.Length, new MemoryStream(zip), attributes, default);
-            writer.AddFile($"{AssetFolder}/{AssetFolder}.xml", index.Length, new MemoryStream(index), attributes, default);
-            writer.Finish(AssetFolder, Name, default);
+            writer.AddFolder(IndexName, attributes);
+            foreach (var name in ArchiveNames)
+            {
+                writer.AddFile($"{IndexName}/{name}", zip.Length, new MemoryStream(zip), attributes, default);
+            }
+
+            writer.AddFile($"{IndexName}/{IndexName}.xml", index.Length, new MemoryStream(index), attributes, default);
+            writer.Finish(bootFile: null, default);
         }
 
         var stored = new MemoryStream();

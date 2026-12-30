@@ -17,12 +17,15 @@ public class InstallerBuilderTests
     private const string PackageCopy = App + "/Contents/SharedSupport/SharedSupport.dmg";
 
     [Theory]
-    [InlineData(false, 512)]
-    [InlineData(true, 512)]
-    [InlineData(true, 4096)]
-    public void A_drive_is_written_and_passes_verification(bool wrapped, int sectorSize)
+    [InlineData("macOS 11", 512)]
+    [InlineData("macOS 12", 512)]
+    [InlineData("macOS 12", 4096)]
+    [InlineData("macOS 27", 512)]
+    [InlineData("macOS 27", 4096)]
+    [InlineData("a macOS that MacBoot doesn't know", 512)]
+    public void A_drive_is_written_and_passes_verification(string version, int sectorSize)
     {
-        using var package = SyntheticInstaller.Open(new SyntheticInstaller(wrapped).Build());
+        using var package = SyntheticInstaller.Open(Like(version).Build());
         var progress = new Recorder();
         var builder = new InstallerBuilder(package, progress);
         var estimate = builder.RequiredSize;
@@ -90,12 +93,48 @@ public class InstallerBuilderTests
         Assert.Equal((App, "11.7.11", "20G1443"), (marker["AppName"], marker["ProductVersion"], marker["ProductBuildVersion"]));
     }
 
+    [Theory]
+    [InlineData("macOS 27", "27.3.1", "26C91")]
+    [InlineData("a macOS that MacBoot doesn't know", "30.1.234", "30B234")]
+    public void Without_Intel_startup_files_the_drive_holds_what_a_Mac_with_Apple_silicon_needs(string version, string expectedVersion, string expectedBuild)
+    {
+        var bytes = Like(version).Build();
+        var device = Build(bytes);
+        using var volume = new HfsPlusFileSystem(OpenMainPartition(device));
+        Assert.Equal("Install macOS Test", volume.VolumeLabel);
+        string[] expected =
+        [
+            ".IAPhysicalMedia", ".VolumeIcon.icns", App + "/Contents/Info.plist", App + "/Contents/MacOS/InstallAssistant",
+            App + "/Contents/Resources/InstallAssistant.icns", App + "/Contents/Resources/Empty", App + "/Contents/Resources/Current", PackageCopy,
+        ];
+        var found = volume.GetFiles("", "*", SearchOption.AllDirectories).Select(path => path.Replace('\\', '/').TrimStart('/'));
+        Assert.Equal(expected.Order(StringComparer.Ordinal), found.Order(StringComparer.Ordinal));
+
+        // The Mac looks for this file, opens the app it names, and doesn't list the drive if one of the three is missing.
+        var own = OpenVolume(device);
+        var marker = PropertyList.ReadDictionary(own.Open(own.Find(".IAPhysicalMedia")!).ReadBytes(0, (int)own.Find(".IAPhysicalMedia")!.Size));
+        Assert.Equal((App, expectedVersion, expectedBuild), (marker["AppName"], marker["ProductVersion"], marker["ProductBuildVersion"]));
+        Assert.True(own.Open(own.Find(PackageCopy)!).ReadBytes(0, bytes.Length).AsSpan().SequenceEqual(bytes));
+    }
+
     [Fact]
-    public void The_firmware_is_pointed_at_the_startup_file()
+    public void The_firmware_is_pointed_at_the_startup_file_if_there_is_one()
     {
         var volume = OpenVolume(Build(new SyntheticInstaller().Build()));
         var folder = volume.Find("System/Library/CoreServices")!;
         Assert.Equal((folder.Id, volume.Find("System/Library/CoreServices/boot.efi")!.Id), volume.BootIds);
+        Assert.Equal((0u, 0u), OpenVolume(Build(SyntheticInstaller.ForAppleSilicon().Build())).BootIds);
+    }
+
+    [Theory]
+    [InlineData("macOS 11", true)]
+    [InlineData("macOS 12", true)]
+    [InlineData("macOS 27", false)]
+    [InlineData("a macOS that MacBoot doesn't know", false)]
+    public void Whether_Intel_Macs_can_start_from_the_drive_is_known_from_the_start(string version, bool intel)
+    {
+        using var package = SyntheticInstaller.Open(Like(version).Build());
+        Assert.Equal(intel, new InstallerBuilder(package).HasIntelStartup);
     }
 
     [Fact]
@@ -116,10 +155,12 @@ public class InstallerBuilderTests
         }
     }
 
-    [Fact]
-    public void Damage_to_any_file_is_noticed()
+    [Theory]
+    [InlineData("macOS 12")]
+    [InlineData("macOS 27")]
+    public void Damage_to_any_file_is_noticed(string version)
     {
-        var (builder, device) = Finish(new SyntheticInstaller(wrapped: true).Build());
+        var (builder, device) = Finish(Like(version).Build());
         var table = GuidPartitionTable.Read(device);
         var start = table.Partitions[1].FirstSector * 512;
         var volume = OpenVolume(device);
@@ -133,10 +174,12 @@ public class InstallerBuilderTests
         builder.Verify(device, default);
     }
 
-    [Fact]
-    public void Damage_to_anything_else_on_the_drive_is_noticed()
+    [Theory]
+    [InlineData("macOS 11")]
+    [InlineData("macOS 27")]
+    public void Damage_to_anything_else_on_the_drive_is_noticed(string version)
     {
-        var (builder, device) = Finish(new SyntheticInstaller().Build());
+        var (builder, device) = Finish(Like(version).Build());
         var partitions = GuidPartitionTable.Read(device).Partitions;
         var (system, main) = (partitions[0].FirstSector * 512, partitions[1].FirstSector * 512);
         var mainLength = partitions[1].SectorCount * 512;
@@ -235,13 +278,19 @@ public class InstallerBuilderTests
         Assert.Equal("unknown-installer", Assert.Throws<MacBootException>(() => builder.Prepare(default)).Problem.Code);
     }
 
-    [Fact]
-    public void An_installer_without_Intel_startup_files_is_refused()
+    [Theory]
+    [InlineData("AssetData/boot/Firmware/System/Library/CoreServices/bootbase.efi")]
+    [InlineData("AssetData/boot/System/Library/KernelCollections/BootKernelExtensions.kc")]
+    [InlineData("AssetData/boot/Firmware/BaseSystem.dmg.x86.trustcache")]
+    [InlineData("AssetData/Restore/BaseSystem.chunklist")]
+    [InlineData("AssetData/payloadv2/basesystem_patches/x86_64BaseSystem.dmg")]
+    public void An_installer_with_only_some_of_the_Intel_startup_files_is_refused(string missing)
     {
-        var installer = new SyntheticInstaller();
-        installer.Assets.Remove("AssetData/boot/Firmware/System/Library/CoreServices/bootbase.efi");
+        // The packages Apple has made so far hold all of them or none. Leaving them out quietly would be a guess.
+        var installer = new SyntheticInstaller(wrapped: true);
+        Assert.True(installer.Assets.Remove(missing));
         using var package = SyntheticInstaller.Open(installer.Build());
-        Assert.Equal("no-intel-support", Assert.Throws<MacBootException>(() => new InstallerBuilder(package)).Problem.Code);
+        Assert.Equal("unknown-installer", Assert.Throws<MacBootException>(() => new InstallerBuilder(package).Prepare(default)).Problem.Code);
     }
 
     [Fact]
@@ -253,10 +302,12 @@ public class InstallerBuilderTests
         Assert.Empty(device.Writes);
     }
 
-    [Fact]
-    public void The_required_size_really_is_enough()
+    [Theory]
+    [InlineData("macOS 11")]
+    [InlineData("macOS 27")]
+    public void The_required_size_really_is_enough(string version)
     {
-        var builder = Prepare(new SyntheticInstaller().Build());
+        var builder = Prepare(Like(version).Build());
         foreach (var sectorSize in new[] { 512, 4096 })
         {
             var device = new MemoryDevice((builder.RequiredSize / 4096 + 1) * 4096, sectorSize);
@@ -265,10 +316,12 @@ public class InstallerBuilderTests
         }
     }
 
-    [Fact]
-    public void A_drive_that_fails_halfway_never_looks_finished()
+    [Theory]
+    [InlineData("macOS 11")]
+    [InlineData("macOS 27")]
+    public void A_drive_that_fails_halfway_never_looks_finished(string version)
     {
-        var bytes = new SyntheticInstaller().Build();
+        var bytes = Like(version).Build();
         var total = Build(bytes).Writes.Count;
 
         // Fail at every single write in turn. The very last one is the sector that makes the drive visible.
@@ -382,6 +435,23 @@ public class InstallerBuilderTests
 
         Assert.DoesNotContain("PRIVATE!", Encoding.ASCII.GetString(device.ReadBytes(0, 1 << 20)), StringComparison.Ordinal);
         Assert.DoesNotContain("PRIVATE!", Encoding.ASCII.GetString(device.ReadBytes(device.Length - (1 << 20), 1 << 20)), StringComparison.Ordinal);
+    }
+
+    /// <summary>One package for each way in which Apple has packed macOS so far, and one for a way that nobody has seen yet.</summary>
+    private static SyntheticInstaller Like(string version)
+    {
+        var installer = version switch
+        {
+            "macOS 11" => new SyntheticInstaller(),
+            "macOS 12" => new SyntheticInstaller(wrapped: true),
+            _ => SyntheticInstaller.ForAppleSilicon(),
+        };
+        if (version == "a macOS that MacBoot doesn't know")
+        {
+            (installer.PackageVersion, installer.IndexName) = ("30.1.234", "com_apple_MobileAsset_Something");
+        }
+
+        return installer;
     }
 
     private static InstallerBuilder Prepare(byte[] bytes)

@@ -33,11 +33,6 @@ public static class Problems
         "It may be newer than this version of MacBoot.",
         "Check for a newer version of MacBoot, or choose another macOS version.");
 
-    public static Problem NoIntelSupport { get; } = new("no-intel-support",
-        "This version of macOS has no startup files for Intel Macs.",
-        "Apple stopped supporting Intel Macs after macOS Tahoe (26).",
-        "Choose macOS Tahoe or an older version.");
-
     public static Problem FileUnreadable { get; } = new("file-unreadable",
         "The installer file can't be read.",
         "It may have been moved, or another program may be using it.",

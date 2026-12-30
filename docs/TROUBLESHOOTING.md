@@ -50,18 +50,25 @@ Under the list, MacBoot says why it doesn't offer a drive that it found.
 | "This file isn't an installer package." | It has the name of a package but isn't one. Choose Apple's `InstallAssistant.pkg` |
 | "This package doesn't install macOS." | It's a package for an app or an update. Choose Apple's `InstallAssistant.pkg` |
 | "This installer is for a version of macOS that MacBoot can't use yet." | macOS 10.15 and older come in a different form. Choose macOS 11 or newer |
-| "This version of macOS has no startup files for Intel Macs." | macOS 27 is only for Macs with Apple silicon. Choose macOS 26 or older |
 | "MacBoot doesn't recognise the contents of this macOS installer." | It may be newer than MacBoot. Look for a newer version of MacBoot |
 | "This installer is incomplete." | The download stopped early. Download the file again |
 | "This installer is damaged." | Something in the file isn't what Apple put there. Delete it and download it again |
 | "This package isn't signed by Apple." | Somebody changed it, or it doesn't come from Apple. Don't use it |
 | "The installer file can't be read." | It was moved, its drive is gone, or another program uses it. Copy it to the PC and choose it again |
 
+### "This macOS is newer than MacBoot"
+
+MacBoot makes drives from new versions of macOS too, but this one is packed in a way that MacBoot hasn't seen yet. Look for a [newer version of MacBoot](https://github.com/Hashim1999164/MacBoot/releases) first. If there is none, you can try it: MacBoot checks Apple's signature and all checksums as always, but it can't tell whether a Mac will start from the drive.
+
+### "not for Intel Macs"
+
+macOS 27 and newer only run on Macs with Apple silicon (M1 and later). For an Intel Mac, choose macOS 26 or older.
+
 ## Messages about the USB drive
 
 | Message | What it means, and what to do |
 | --- | --- |
-| "The USB drive is too small." | macOS 11 to 13 need a drive of 16 GB, macOS 14 to 26 one of 32 GB |
+| "The USB drive is too small." | macOS 11 to 13 need a drive of 16 GB, macOS 14 and newer one of 32 GB |
 | "Another program is using the USB drive." | Close everything that has a file on the drive open, also windows with a command line |
 | "Windows stopped MacBoot from writing to the USB drive." | Security software protects it, for example "controlled folder access" in Windows Security. Allow MacBoot there. On a company PC, ask the people who manage it |
 | "Windows didn't allow MacBoot to write to the USB drive." | Somebody chose "No" when Windows asked for permission, or nobody answered for two minutes |
@@ -86,9 +93,22 @@ That's normal. The drive has a volume for Macs (HFS+), and Windows can't read th
 
 No Mac has started from one of MacBoot's drives yet. If it doesn't work, it may well be MacBoot's fault, and [your result](https://github.com/Hashim1999164/MacBoot/issues/new?template=hardware-test.yml) helps to find out.
 
-- **The Mac has to have an Intel processor.** With Apple silicon (M1 and later), a drive from MacBoot isn't expected to work. To find out, open the Apple menu and choose "About This Mac".
+There are two kinds of Macs, and they start from a drive in different ways. If you don't know yours, open the Apple menu and choose "About This Mac": it names an Intel processor, or a chip like M1.
+
+**On a Mac with Apple silicon (M1 and later):**
+
+- **Turn it off completely, and plug in the drive.** Then press the power button and keep it pressed until the startup options appear. The drive shows up next to the Mac's own disk.
+- **If it isn't there,** unplug it and plug it into another port. The list changes within seconds.
+
+**On an Intel Mac:**
+
 - **Hold the Option (⌥) key** right after turning the Mac on, until pictures of drives appear. On a keyboard made for Windows, it's the Alt key.
 - **Macs with a [T2 chip](https://support.apple.com/103265)**, mostly from 2018 to 2020, refuse to start from USB until you allow it in [Startup Security Utility](https://support.apple.com/102522).
+- **macOS 27 and newer** don't run on it. MacBoot's window says which Macs an installer is for.
+- **If it starts and then stops,** hold Command-V while turning the Mac on. It shows lines of text then. A photo of the last ones helps.
+
+**On both:**
+
 - **The Mac has to be able to run that version of macOS.** Apple's installer decides that, not MacBoot.
 - **Plug the drive into the Mac itself**, not into a hub.
-- **If it starts and then stops,** hold Command-V while turning the Mac on. It shows lines of text then. A photo of the last ones helps.
+- **The Mac needs the internet,** because the installer gets the firmware for the model [from Apple](https://support.apple.com/101578).

@@ -272,11 +272,11 @@ Except for numbers 7 and 9, all of this has worked in a virtual PC with Windows 
 
 ## Testing on a real Mac
 
-1. Note the exact model: Apple menu, About This Mac.
-2. If it has a [T2 chip](https://support.apple.com/103265), allow starting from external media in [Startup Security Utility](https://support.apple.com/102522).
-3. Shut the Mac down and plug the drive in.
-4. Hold the Option (⌥) key while turning it on. On a Mac with Apple silicon, hold the power button instead.
-5. Does the drive appear, with the right name and icon? Take a photo.
+1. Note the exact model, and its processor or chip: Apple menu, About This Mac. MacBoot's window says which Macs an installer is for.
+2. If it's an Intel Mac with a [T2 chip](https://support.apple.com/103265), allow starting from external media in [Startup Security Utility](https://support.apple.com/102522).
+3. Shut the Mac down and plug the drive into the Mac itself.
+4. On a Mac with Apple silicon, press the power button and hold it until the startup options appear. On an Intel Mac, turn it on and hold the Option (⌥) key.
+5. Does the drive appear, with the right name and icon? Take a photo. On a Mac with Apple silicon, the list changes while you look at it, so it's worth trying another port.
 6. Choose it. Does the installer's window open? Take a photo.
-7. Only go on with a Mac that may be erased: does macOS install completely?
-8. Add a line to the [hardware log](COMPATIBILITY.md#hardware-log), also when it failed. If it stops early, hold Command-V while starting and photograph the last lines of text.
+7. Only go on with a Mac that may be erased: does macOS install completely? The Mac needs the internet for that.
+8. Add a line to the [hardware log](COMPATIBILITY.md#hardware-log), also when it failed. If an Intel Mac stops early, hold Command-V while starting and photograph the last lines of text.

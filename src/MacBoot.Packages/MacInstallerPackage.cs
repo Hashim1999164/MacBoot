@@ -11,22 +11,40 @@ namespace MacBoot.Packages;
 /// <summary>
 /// An official macOS installer: the InstallAssistant.pkg that Apple publishes for macOS 11 and later. Opening one
 /// reads a few megabytes at most. <see cref="Check"/> reads all of it.
+///
+/// Every version so far consists of the same parts: a description, the installer app, and a disk image with macOS in it.
+/// A drive needs the app and the whole file, and only an Intel Mac needs anything from inside the image. So a macOS that's
+/// newer than MacBoot may look different in there and can still be used.
 /// </summary>
 public sealed class MacInstallerPackage : IDisposable
 {
     private const string IdentifierPrefix = "com.apple.pkg.InstallAssistant";
     private const string ImageName = "SharedSupport.dmg";
     private const string AppFolder = "Applications/";
+
+    /// <summary>
+    /// The newest release whose package MacBoot knows from the inside, as the first number of its build: macOS 27. Something
+    /// strange in there means damage up to this one, and news from Apple in any later one.
+    /// </summary>
+    private const int NewestKnownRelease = 26;
     private readonly XarArchive _archive;
 
-    private MacInstallerPackage(ByteSource file, XarArchive archive, UpdateImage image, string appName, long appSize)
+    private MacInstallerPackage(ByteSource file, XarArchive archive, Description description, UpdateImage? image)
     {
-        (File, _archive, AppName, AppSize, Version, Build) = (file, archive, appName, appSize, image.Version, image.Build);
-        Assets = image.OpenArchive();
+        (File, _archive, AppName, AppSize, PackageVersion) = (file, archive, description.AppName, description.AppSize, description.Version);
+        (Version, Build, Assets) = (image?.Version, image?.Build ?? description.Build, image?.Assets);
     }
 
     /// <summary>For example "macOS Big Sur".</summary>
-    public string Name => Path.GetFileNameWithoutExtension(AppName)["Install ".Length..];
+    public string Name
+    {
+        get
+        {
+            const string Start = "Install ";
+            var name = Path.GetFileNameWithoutExtension(AppName);
+            return name.StartsWith(Start, StringComparison.Ordinal) ? name[Start.Length..] : name;
+        }
+    }
 
     /// <summary>For example "Install macOS Big Sur.app".</summary>
     public string AppName { get; }
@@ -34,11 +52,14 @@ public sealed class MacInstallerPackage : IDisposable
     /// <summary>About how many bytes the app takes up without the macOS files, according to the package's description.</summary>
     public long AppSize { get; }
 
-    /// <summary>For example "11.7.11".</summary>
-    public string Version { get; }
+    /// <summary>For example "11.7.11". Null if this macOS is newer than MacBoot and keeps its version somewhere else.</summary>
+    public string? Version { get; }
 
     /// <summary>For example "20G1443".</summary>
     public string Build { get; }
+
+    /// <summary>The version of the package itself, for example "20.6.1443".</summary>
+    public string PackageVersion { get; }
 
     /// <summary>
     /// When Apple made the package. It's also the date of the files MacBoot adds, so that a drive made earlier can be
@@ -49,8 +70,8 @@ public sealed class MacInstallerPackage : IDisposable
     /// <summary>The whole .pkg file.</summary>
     public ByteSource File { get; }
 
-    /// <summary>The archive that holds macOS and its startup files.</summary>
-    public AssetArchive Assets { get; }
+    /// <summary>The archive that holds macOS and its startup files. Null if this macOS is newer than MacBoot and packed differently.</summary>
+    public AssetArchive? Assets { get; }
 
     public static MacInstallerPackage Open(string path)
     {
@@ -156,7 +177,7 @@ public sealed class MacInstallerPackage : IDisposable
 
     public void Dispose()
     {
-        Assets.Dispose();
+        Assets?.Dispose();
         File.Dispose();
     }
 
@@ -173,10 +194,10 @@ public sealed class MacInstallerPackage : IDisposable
             throw new MacBootException(Problems.Incomplete(archive.MissingBytes));
         }
 
-        var (appName, appSize) = ReadDescription(archive);
+        var description = ReadDescription(archive);
         if (!archive.Members.ContainsKey(ImageName))
         {
-            throw new MacBootException(Problems.OldInstaller);
+            throw new MacBootException(description.Release > NewestKnownRelease ? Problems.UnknownInstaller : Problems.OldInstaller);
         }
 
         if (!trust.IsSignedByApple(archive))
@@ -184,7 +205,7 @@ public sealed class MacInstallerPackage : IDisposable
             throw new MacBootException(Problems.UntrustedPackage);
         }
 
-        return new MacInstallerPackage(file, archive, OpenImage(file, archive), appName, appSize);
+        return new MacInstallerPackage(file, archive, description, OpenImage(file, archive, description.Release));
     }
 
     /// <summary>
@@ -192,17 +213,28 @@ public sealed class MacInstallerPackage : IDisposable
     /// at the end of that part. A Mac opens the whole package as a disk image and goes by the last bytes of the file, which
     /// nothing covers. They have to say the same, or somebody has added something that Apple never signed.
     /// </summary>
-    private static UpdateImage OpenImage(ByteSource file, XarArchive archive)
+    private static UpdateImage? OpenImage(ByteSource file, XarArchive archive, int release)
     {
         var member = archive.Members[ImageName];
         var image = archive.OpenArchived(member);
-        var contents = new UpdateImage(image);
-        return UdifImage.IsWhatTheEndDescribes(file, image, archive.PositionOf(member))
-            ? contents
-            : throw new InvalidDataException("The end of the file doesn't describe the disk image that Apple signed.");
+        if (!UdifImage.IsWhatTheEndDescribes(file, image, archive.PositionOf(member)))
+        {
+            throw new InvalidDataException("The end of the file doesn't describe the disk image that Apple signed.");
+        }
+
+        try
+        {
+            return new UpdateImage(image);
+        }
+        catch (Exception error) when (release > NewestKnownRelease && error is InvalidDataException or EndOfStreamException)
+        {
+            // If it's damage after all, Check finds it, and that always runs before anything is written.
+            Log.Write($"This macOS is newer than MacBoot and packed in a way that MacBoot doesn't know ({error.GetType().Name}).");
+            return null;
+        }
     }
 
-    private static (string AppName, long AppSize) ReadDescription(XarArchive archive)
+    private static Description ReadDescription(XarArchive archive)
     {
         // A package made of several packages has a "Distribution" file and no "PackageInfo" of its own.
         if (!archive.Members.TryGetValue("PackageInfo", out var member))
@@ -216,17 +248,32 @@ public sealed class MacInstallerPackage : IDisposable
             throw new MacBootException(Problems.NotAnInstaller);
         }
 
-        const string Start = "./" + AppFolder + "Install ";
+        const string Start = "./" + AppFolder;
+        const string End = ".app";
         var path = info.Element("bundle")?.Attribute("path")?.Value ?? string.Empty;
-        var size = info.Element("payload")?.Attribute("installKBytes")?.Value;
-        return path.StartsWith(Start, StringComparison.Ordinal) && path.EndsWith(".app", StringComparison.Ordinal) && !path[Start.Length..].Contains('/')
-            && int.TryParse(size, NumberStyles.None, CultureInfo.InvariantCulture, out var kibibytes)
-            ? (path[("./" + AppFolder).Length..], kibibytes * 1024L)
-            : throw new MacBootException(Problems.UnknownInstaller);
+        if (!path.StartsWith(Start, StringComparison.Ordinal) || !path.EndsWith(End, StringComparison.Ordinal) || path.Length <= Start.Length + End.Length
+            || path[Start.Length..].Contains('/') || ReadNumber(info.Element("payload")?.Attribute("installKBytes")?.Value) is not { } kibibytes)
+        {
+            throw new MacBootException(Problems.UnknownInstaller);
+        }
+
+        // The package counts with numbers where a build has a letter: "20.6.1443" is build 20G1443. That was checked with
+        // packages of macOS 11 to 27. Without such a version, nobody can tell which release this is, so it isn't a new one.
+        var version = info.Attribute("version")?.Value ?? string.Empty;
+        var numbers = version.Split('.').Select(ReadNumber).ToList();
+        return numbers is [{ } release, { } letter and < 26, { } number, ..]
+            ? new Description(path[Start.Length..], kibibytes * 1024L, version, release, $"{release}{(char)('A' + letter)}{number}")
+            : new Description(path[Start.Length..], kibibytes * 1024L, version, 0, version);
     }
+
+    private static int? ReadNumber(string? text) => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : null;
 
     private XarMember Member(string name) =>
         _archive.Members.GetValueOrDefault(name) ?? throw new InvalidDataException($"The package has no \"{name}\".");
+
+    /// <summary>What the package says about itself, in a part that Apple's signature covers.</summary>
+    /// <param name="Release">The first number of the build. macOS 11 is 20, and each year adds one. Zero if it's not known.</param>
+    private sealed record Description(string AppName, long AppSize, string Version, int Release, string Build);
 
     /// <summary>Checks one part of the file while blocks of the whole file go past.</summary>
     private sealed class PartHash(XarMember member, long start) : IDisposable

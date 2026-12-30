@@ -2,54 +2,34 @@ using System.Security.Cryptography;
 using MacBoot.Core;
 using MacBoot.Filesystems.HfsPlus;
 using MacBoot.Packages;
-using MacBoot.Packages.Images;
 
 namespace MacBoot.Installer;
 
-/// <summary>One thing to put on the drive: a file that can be opened once, a link with a target, or a folder with neither.</summary>
-public sealed record MediaItem(string Path, HfsPlusAttributes Attributes, long Size = 0, Func<Stream>? Open = null, string? Target = null)
-{
-    public bool IsFolder => Open is null && Target is null;
-}
-
 /// <summary>
-/// Decides what goes on an installer drive, and where in Apple's package each part comes from. This is the layout for
-/// macOS 11 to 26 on Intel Macs; docs/FEASIBILITY.md explains how each path was established.
+/// Decides what goes on an installer drive, and where in Apple's package each part comes from. It goes by what's in the
+/// package and never by the version of macOS. docs/FEASIBILITY.md explains how each path was established.
 ///
-/// How a Mac uses it: the firmware runs boot.efi, which reads com.apple.Boot.plist, loads the kernel, and tells it to
-/// use BaseSystem.dmg as its disk. That recovery system finds .IAPhysicalMedia and opens the installer app it names.
-/// The app installs macOS from SharedSupport.dmg, which has to be the whole package file, byte for byte.
+/// Every drive gets three things: the installer app, the whole package inside it, byte for byte, because the app installs
+/// macOS from there, and the marker .IAPhysicalMedia, which names the app. That's all a Mac with Apple silicon needs. It
+/// always begins to start from its own disk. The startup options there list every drive with that marker, and the Mac takes
+/// the rest from the app. The firmware of an Intel Mac starts from the drive itself, and <see cref="IntelStartup"/> adds the
+/// files for that if there are any.
 /// </summary>
 public sealed class InstallerMedia
 {
-    public const string BootFolder = "System/Library/CoreServices";
-    public const string BootFile = "boot.efi";
-    private const string Kernel = "System/Library/KernelCollections/BootKernelExtensions.kc";
-    private const string TrustCache = "Firmware/BaseSystem.dmg.x86.trustcache";
-    private const string BaseSystem = "BaseSystem/BaseSystem.dmg";
-    private const string Boot = "AssetData/boot/";
-    private const string Booter = Boot + "Firmware/System/Library/CoreServices/bootbase.efi";
-    private const string Manifests = Boot + "Firmware/Manifests/InstallerBoot/";
-    private const string ChunklistName = "AssetData/Restore/BaseSystem.chunklist";
-    private const string PlainBaseSystem = "AssetData/Restore/BaseSystem.dmg";
-    private const string WrappedBaseSystem = "AssetData/payloadv2/basesystem_patches/x86_64BaseSystem.dmg";
     private const string VolumeIcon = ".VolumeIcon.icns";
     private const int MaxIconSize = 32 << 20;
     private readonly MacInstallerPackage _package;
     private readonly HfsPlusAttributes _attributes;
+    private readonly IntelStartup? _intel;
 
     public InstallerMedia(MacInstallerPackage package)
     {
         _package = package;
         _attributes = new HfsPlusAttributes(0x1A4, 0, 0, package.Created);
-        if (!package.Assets.Contains(Booter))
-        {
-            throw new MacBootException(Problems.NoIntelSupport);
-        }
-
         try
         {
-            EstimatedSize = package.AppSize + package.Assets.SizeOf(Boot + Kernel) + ReadChunklist().ImageSize;
+            _intel = package.Assets is { } assets ? IntelStartup.Find(assets, _attributes) : null;
         }
         catch (InvalidDataException error)
         {
@@ -62,25 +42,14 @@ public sealed class InstallerMedia
     /// <summary>What Apple's own tool calls the volume, for example "Install macOS Big Sur".</summary>
     public string VolumeName => System.IO.Path.GetFileNameWithoutExtension(_package.AppName);
 
-    /// <summary>What everything except the package will take up, judged without unpacking anything.</summary>
-    public long EstimatedSize { get; }
+    /// <summary>The program that an Intel Mac starts from the drive. Null if the package has nothing for Intel Macs.</summary>
+    public string? BootFile => _intel is null ? null : IntelStartup.BootFile;
 
-    /// <summary>
-    /// Compares the startup files with the digests in Apple's boot manifest for installer drives. A match proves that
-    /// these are the files Apple intends for this purpose, which matters because the package holds several variants.
-    /// </summary>
-    public void CheckBootFiles()
-    {
-        var digests = BootManifest.ReadDigests(_package.Assets.ReadAll($"{Manifests}{BootFolder}/{BootFile}.x86legacyap.im4m", 1 << 20));
-        foreach (var (component, name) in new[] { (BootManifest.Booter, Booter), (BootManifest.Kernel, Boot + Kernel), (BootManifest.TrustCache, Boot + TrustCache) })
-        {
-            using var file = _package.Assets.Open(name);
-            if (!digests.TryGetValue(component, out var expected) || !SHA384.HashData(file).AsSpan().SequenceEqual(expected))
-            {
-                throw new InvalidDataException($"\"{name}\" isn't the file named in Apple's boot manifest.");
-            }
-        }
-    }
+    /// <summary>What everything except the package will take up, judged without unpacking anything.</summary>
+    public long EstimatedSize => _package.AppSize + (_intel?.EstimatedSize ?? 0);
+
+    /// <summary>Makes sure that the files an Intel Mac starts from are the ones that Apple intends for installer drives.</summary>
+    public void CheckBootFiles() => _intel?.Check();
 
     /// <summary>
     /// Everything on the drive, in the order it's written. Files come straight out of the package, so each has to be
@@ -93,7 +62,7 @@ public sealed class InstallerMedia
     public IEnumerable<MediaItem> Items(byte[]? packageHash)
     {
         var folders = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var item in BootItems().Concat(AppItems()))
+        foreach (var item in new[] { Marker() }.Concat(_intel?.Items() ?? []).Concat(AppItems()))
         {
             foreach (var folder in MissingFolders(item.Path, folders))
             {
@@ -135,35 +104,16 @@ public sealed class InstallerMedia
         }
     }
 
-    private IEnumerable<MediaItem> BootItems()
+    /// <summary>
+    /// Says that this is an installer drive, and which app to open. A Mac with Apple silicon doesn't list the drive if one of
+    /// the three is missing. It takes any version and build, so a number in the wrong style does no harm.
+    /// </summary>
+    private MediaItem Marker() => MediaItem.FromValues(".IAPhysicalMedia", _attributes, new()
     {
-        yield return Text(".IAPhysicalMedia", new()
-        {
-            ["AppName"] = _package.AppName,
-            ["ProductBuildVersion"] = _package.Build,
-            ["ProductVersion"] = _package.Version,
-        });
-        yield return Text("Library/Preferences/SystemConfiguration/com.apple.Boot.plist", new() { ["Kernel Flags"] = $"root-dmg=file:///{BaseSystem}" });
-        yield return Asset($"{BootFolder}/SystemVersion.plist", Boot + "SystemVersion.plist");
-        yield return Asset($"{BootFolder}/PlatformSupport.plist", Boot + "PlatformSupport.plist");
-
-        // The package names this file "bootbase.efi". Apple's manifests sign it under both names.
-        yield return Asset($"{BootFolder}/{BootFile}", Booter);
-        yield return Asset($"{BootFolder}/bootbase.efi", Booter);
-        yield return Asset(Kernel, Boot + Kernel);
-        yield return Asset(TrustCache, Boot + TrustCache);
-        foreach (var path in new[] { $"{BootFolder}/{BootFile}", $"{BootFolder}/bootbase.efi", Kernel, TrustCache })
-        {
-            // One manifest per Mac model with a T2 chip, named "<file>.<model>.im4m". The folder mirrors the drive.
-            foreach (var name in _package.Assets.Names.Where(name => IsManifestFor(name, path)).Order(StringComparer.Ordinal))
-            {
-                yield return Asset(name[Manifests.Length..], name);
-            }
-        }
-
-        yield return Asset("BaseSystem/BaseSystem.chunklist", ChunklistName);
-        yield return BaseSystemItem();
-    }
+        ["AppName"] = _package.AppName,
+        ["ProductBuildVersion"] = _package.Build,
+        ["ProductVersion"] = _package.Version ?? _package.PackageVersion,
+    });
 
     /// <summary>The installer app exactly as Apple packed it: one extra or missing file would break its signature.</summary>
     private IEnumerable<MediaItem> AppItems()
@@ -202,33 +152,5 @@ public sealed class InstallerMedia
         {
             yield return new MediaItem(VolumeIcon, _attributes, icon.Length, () => new MemoryStream(icon));
         }
-    }
-
-    private static bool IsManifestFor(string name, string path)
-    {
-        var start = $"{Manifests}{path}.";
-        return name.StartsWith(start, StringComparison.Ordinal) && name.EndsWith(".im4m", StringComparison.Ordinal)
-            && name[start.Length..^".im4m".Length].All(char.IsAsciiLetterOrDigit);
-    }
-
-    /// <summary>The recovery system the Mac starts from, checked against the same list the Mac's kernel uses.</summary>
-    private MediaItem BaseSystemItem()
-    {
-        var chunklist = ReadChunklist();
-        return new MediaItem(BaseSystem, _attributes, chunklist.ImageSize, () => chunklist.Check(OpenBaseSystem(), "BaseSystem.dmg"));
-    }
-
-    private Stream OpenBaseSystem() => _package.Assets.Contains(PlainBaseSystem)
-        ? _package.Assets.Open(PlainBaseSystem)
-        : WrappedImage.Open(_package.Assets.Open(WrappedBaseSystem), _package.Assets.SizeOf(WrappedBaseSystem), "BaseSystem.dmg");
-
-    private Chunklist ReadChunklist() => new(_package.Assets.ReadAll(ChunklistName, 1 << 20));
-
-    private MediaItem Asset(string path, string name) => new(path, _attributes, _package.Assets.SizeOf(name), () => _package.Assets.Open(name));
-
-    private MediaItem Text(string path, Dictionary<string, string> values)
-    {
-        var contents = PropertyList.Write(values);
-        return new MediaItem(path, _attributes, contents.Length, () => new MemoryStream(contents));
     }
 }

@@ -13,7 +13,6 @@ internal sealed class UpdateImage
 {
     private const string Folder = "com_apple_MobileAsset_MacSoftwareUpdate";
     private const int MaxIndexSize = 32 << 20;
-    private readonly ByteSource _archive;
 
     public UpdateImage(ByteSource image)
     {
@@ -32,14 +31,14 @@ internal sealed class UpdateImage
 
         (Version, Build, var path) = assets[0];
         var file = volume.Find(path) is { IsFolder: false } found ? found : throw new InvalidDataException("The macOS archive named in the index is missing.");
-        _archive = volume.Open(file);
+        Assets = new AssetArchive(volume.Open(file));
     }
 
     public string Version { get; }
 
     public string Build { get; }
 
-    public AssetArchive OpenArchive() => new(_archive);
+    public AssetArchive Assets { get; }
 
     private static IEnumerable<Dictionary<string, object>> ReadIndex(HfsPlusVolume volume)
     {
