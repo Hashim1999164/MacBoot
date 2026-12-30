@@ -341,6 +341,38 @@ public class ConnectedDrivesTests
         Assert.False(Drives.Eject(stick.Identity with { Serial = "other" }));
         Assert.False(Drives.Eject(stick.Identity with { Size = 1 }));
         Assert.Equal(["eject disk 2"], _windows.History);
+
+        // Then nobody knows which drive is which.
+        _windows.ListingError = 1450;
+        Assert.False(Drives.Eject(stick.Identity));
+        Assert.Equal(["eject disk 2"], _windows.History);
+    }
+
+    [Fact]
+    public async Task A_drive_is_not_ejected_while_macboot_itself_looks_at_it()
+    {
+        // Windows refuses to eject a drive that somebody has open.
+        var stick = _windows.PlugIn();
+        using var looking = new ManualResetEventSlim();
+        using var goOn = new ManualResetEventSlim();
+        _windows.Volumes[^1].BeforeAnswer = () =>
+        {
+            if (!looking.IsSet)
+            {
+                looking.Set();
+                goOn.Wait(TimeSpan.FromSeconds(5));
+            }
+        };
+        var drives = Drives;
+        var scan = Task.Run(drives.Scan, TestContext.Current.CancellationToken);
+        Assert.True(looking.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+        var eject = Task.Run(() => drives.Eject(stick.Identity), TestContext.Current.CancellationToken);
+        await Task.WhenAny(eject, Task.Delay(200, TestContext.Current.CancellationToken));
+        Assert.Empty(_windows.History);
+        goOn.Set();
+        await scan;
+        Assert.True(await eject);
+        Assert.Equal(["eject disk 2"], _windows.History);
     }
 
     private DriveVerdict Judge(FakeDisk disk) =>

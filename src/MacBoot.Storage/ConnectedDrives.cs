@@ -10,6 +10,9 @@ public sealed class ConnectedDrives
 {
     private readonly IDiskApi _api;
 
+    /// <summary>Taken for a look at all drives and for ejecting one. Windows refuses to eject a drive while it's being looked at.</summary>
+    private readonly Lock _oneAtATime = new();
+
     [SupportedOSPlatform("windows10.0")]
     public ConnectedDrives()
         : this(new Win32DiskApi())
@@ -29,8 +32,11 @@ public sealed class ConnectedDrives
     {
         try
         {
-            var volumes = VolumesByDisk();
-            return AskAll(_api.ListDisks(), path => Describe(path, volumes), path => new DriveFacts(path));
+            lock (_oneAtATime)
+            {
+                var volumes = VolumesByDisk();
+                return AskAll(_api.ListDisks(), path => Describe(path, volumes), path => new DriveFacts(path));
+            }
         }
         catch (Win32Exception error)
         {
@@ -89,11 +95,14 @@ public sealed class ConnectedDrives
     {
         try
         {
-            return Scan().Any(found => found.Identity == drive) && _api.Eject(drive.DevicePath);
+            lock (_oneAtATime)
+            {
+                return Scan().Any(found => found.Identity == drive) && _api.Eject(drive.DevicePath);
+            }
         }
-        catch (Win32Exception error)
+        catch (Exception error) when (error is Win32Exception or MacBootException)
         {
-            Log.Write($"The drive couldn't be ejected: Windows error {error.NativeErrorCode}");
+            Log.Write($"The drive couldn't be ejected: Windows error {(error.GetBaseException() as Win32Exception)?.NativeErrorCode}");
             return false;
         }
     }
