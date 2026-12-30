@@ -146,12 +146,16 @@ public class LookTests
         Assert.True(text.FontFamily.Name == "Segoe UI", $"{where} is in {text.FontFamily.Name}");
         Assert.True(text.FontSize is >= 12 and <= 20, $"{where} has the size {text.FontSize}");
 
-        // It has room, or it ends with "…". And nothing sticks out at the sides.
-        var layout = text.TextLayout;
-        Assert.True(text.TextTrimming != TextTrimming.None || layout.Width <= text.Bounds.Width + 1, $"{where} is cut off");
-        Assert.True(layout.Height <= text.Bounds.Height + 1, $"{where} is cut off at the bottom");
-        var left = text.TranslatePoint(default, window)!.Value.X;
-        Assert.True(left >= 0 && left + text.Bounds.Width <= window.ClientSize.Width + 0.5, $"{where} sticks out of the window");
+        // It has room, or it ends with "…". And nothing sticks out at the sides. Linux has no Segoe UI, and the font it takes instead is wider. There
+        // it would say nothing about MacBoot, which only runs on Windows.
+        if (!OperatingSystem.IsLinux())
+        {
+            var layout = text.TextLayout;
+            Assert.True(text.TextTrimming != TextTrimming.None || layout.Width <= text.Bounds.Width + 1, $"{where} is cut off");
+            Assert.True(layout.Height <= text.Bounds.Height + 1, $"{where} is cut off at the bottom");
+            var left = text.TranslatePoint(default, window)!.Value.X;
+            Assert.True(left >= 0 && left + text.Bounds.Width <= window.ClientSize.Width + 0.5, $"{where} sticks out of the window");
+        }
 
         // The contrast that the Web Content Accessibility Guidelines ask for. They leave out what's disabled.
         if (text.IsEffectivelyEnabled)
