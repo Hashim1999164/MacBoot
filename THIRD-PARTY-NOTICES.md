@@ -21,7 +21,7 @@ MacBoot is licensed under the [GNU General Public License, version 3 or later](L
 
 The app icon was drawn for MacBoot and has MacBoot's licence.
 
-Skia, HarfBuzz and .NET contain the work of many others, under licences of their own. The complete lists are in the folder `licenses` next to the program. Two of them aren't ordinary open-source licences:
+Skia, HarfBuzz and .NET contain the work of many others, under licences of their own. The complete lists are in the folder `licenses` next to the program. Two of them aren't ordinary open-source licences, and MacBoot's own licence has an [additional permission](ADDITIONAL-PERMISSION.md) for them. Whoever uses the finished program or passes it on has to follow these terms for the parts they belong to:
 
 - **.NET runtime.** The source code is under the MIT licence. For the program files on Windows, Microsoft uses its [.NET Library License](https://dotnet.microsoft.com/dotnet_library_license.htm) for the core of the runtime, because that [adds notes to Windows' crash reports](https://github.com/dotnet/core/blob/main/license-information-windows.md). MacBoot turns those reports off for itself.
 - **Adobe's DNG SDK.** Skia uses it to read photos from cameras, which MacBoot never does. It can be used and passed on for any purpose, under [Adobe's own terms](https://android.googlesource.com/platform/external/dng_sdk/+/refs/heads/main/LICENSE).

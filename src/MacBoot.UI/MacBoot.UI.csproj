@@ -47,6 +47,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="../../LICENSE" Link="LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../ADDITIONAL-PERMISSION.md" Link="ADDITIONAL-PERMISSION.txt" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.txt" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../assets/icons/LICENSE" Link="licenses/Lucide.txt" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
