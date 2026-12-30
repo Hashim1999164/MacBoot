@@ -35,7 +35,7 @@ Unsupported. They start in a different way, which is a separate milestone.
 
 ## Windows
 
-MacBoot is made for Windows 10 and 11, 64-bit. The part that writes drives works in Windows 11 26H2 in a virtual PC, with virtual USB sticks: [what was tried](TESTING.md#what-was-tried). **It hasn't run on Windows 10, on an ordinary PC, or with a real USB drive yet.**
+MacBoot is made for Windows 10 and 11, 64-bit. It works in Windows 11 26H2 in a virtual PC, with virtual USB sticks, from choosing the drive in the window to ejecting it: [what was tried](TESTING.md#what-was-tried). **It hasn't run on Windows 10, on an ordinary PC, or with a real USB drive yet.**
 
 ## Hardware log
 

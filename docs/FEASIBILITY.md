@@ -21,6 +21,7 @@ Every step has been built, and none needs Apple's tools, a second Mac, a driver 
 | Find USB drives and refuse the wrong ones | yes | Windows 11 with virtual sticks, card readers and hard drives, also swapped, unplugged, encrypted and faulty ones; a make-believe Windows for what can't be staged there | real drives and card readers, Windows 10 |
 | Write to a USB drive on Windows | yes | Windows 11 with virtual sticks | a real drive, Windows 10 |
 | Run the disk work in a second process with administrator rights | yes | Windows 11, from an administrator's account and from a normal one | |
+| Do all of this from a window | yes | Windows 11, with the mouse and with the keyboard alone | a PC that isn't virtual, a real screen reader |
 | Start a Mac from the drive, open the installer, install macOS | | **not tested** | an Intel Mac |
 
 If the layout below turns out not to start a Mac, there is a second one that other people report booting on real Macs. See [SlickStick](#existing-projects-worth-studying).

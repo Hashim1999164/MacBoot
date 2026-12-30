@@ -20,10 +20,29 @@ dotnet run --project tests/MacBoot.Packages.Tests
 | `MacBoot.Packages.Tests` | Packages, disk images and compression, including damaged and hostile ones |
 | `MacBoot.Installer.Tests` | A whole drive made in memory from a small package: written, checked, damaged on purpose, cancelled; the second process |
 | `MacBoot.Storage.Tests` | Which drives are offered, what happens when one changes, locking, errors. Uses a make-believe Windows. |
+| `MacBoot.UI.Tests` | The window: every page, button and question, with the mouse and with the keyboard alone, and how everything looks. Uses the same make-believe Windows, and nothing appears on the screen. |
 
 `MacBoot.TestKit` makes the small packages, drives and the make-believe Windows. Nothing in it can get into the app: a rule test checks which projects the app uses.
 
-The test runner is Microsoft's and may send usage data to Microsoft. MacBoot itself never does. To turn it off, set `DOTNET_CLI_TELEMETRY_OPTOUT=1` and `TESTINGPLATFORM_TELEMETRY_OPTOUT=1`.
+.NET's tools and the test runner are Microsoft's and may send usage data to Microsoft. MacBoot itself never does. To turn it off, set `DOTNET_CLI_TELEMETRY_OPTOUT=1` and `TESTINGPLATFORM_TELEMETRY_OPTOUT=1`. `Directory.Build.targets` keeps Avalonia's packages from reporting every build.
+
+### Seeing the window
+
+On Windows, this starts it:
+
+```bash
+dotnet run --project src/MacBoot.UI
+```
+
+Everywhere, the tests can save a picture of every page, in light and dark and from 100% to 200%. The folder has to exist:
+
+```bash
+MACBOOT_PICTURES=/tmp/pictures dotnet test tests/MacBoot.UI.Tests
+```
+
+They show what's inside the window, without the title bar. Where Segoe UI isn't installed, the letters look different.
+
+After changing a drawing in `assets`, run `python3 tools/make-icons.py`.
 
 ## What each kind of test can't prove
 
@@ -32,6 +51,7 @@ The test runner is Microsoft's and may send usage data to Microsoft. MacBoot its
 | Small packages made for the tests | that Apple's real ones look the same |
 | Real packages, image files, Apple's tools | that a Mac starts from the drive |
 | The make-believe Windows | that the real one gives the same answers |
+| Pictures of the window from the tests | that it looks like this in Windows, or that Windows's own dialogs and questions fit in |
 | Wine | anything about disks, see below |
 | A virtual PC with virtual sticks | what real sticks, ports and card readers do, how fast it is, or that Windows 10 and Intel or AMD processors behave the same |
 | A drive that passes MacBoot's own check | that a Mac starts from it |
@@ -76,6 +96,7 @@ Never put a package or an image into the repository.
 | 30 December 2026 | that package with a drive of 14,000,000,000 bytes | refused, nothing written |
 | 30 December 2026 | `verify` on that image with one bit changed | found |
 | 30 December 2026 | all of Monterey 12.7.4 onto virtual sticks, by Windows 11 | [see below](#what-was-tried) |
+| 30 December 2026 | the same with the window, by mouse and by keyboard | [see below](#with-the-window) |
 | | anything on a PC that isn't virtual, or on a real USB drive | **not done yet** |
 
 ## On Windows
@@ -131,7 +152,7 @@ What Wine can't show, a virtual Windows PC can.
 
 A virtual PC can have a USB stick plugged in that's really a file. That makes it the one place where a test may erase a drive without asking anybody, and where a stick can be pulled out or swapped at an exact moment.
 
-`tools/MacBoot.VirtualStick` does everything that MacBoot's window will do with a drive: it takes hold of a stick, has the second process erase and fill it, follows its reports, and ejects the stick. Because nobody confirms the drive, it only accepts the virtual sticks of [QEMU](https://www.qemu.org). A rule test makes sure of that.
+`tools/MacBoot.VirtualStick` does everything that MacBoot's window does with a drive, but without a window, so that a script can use it: it takes hold of a stick, has the second process erase and fill it, follows its reports, and ejects the stick. Because nobody confirms the drive, it only accepts the virtual sticks of [QEMU](https://www.qemu.org). A rule test makes sure of that.
 
 ```bash
 dotnet publish tools/MacBoot.VirtualStick -c Release -r win-x64 --self-contained -o artifacts/virtual-stick
@@ -147,7 +168,32 @@ On a Mac with Apple silicon, Windows 11 for Arm runs at full speed and runs MacB
 
 ### What was tried
 
-On 30 December 2026, in Windows 11 Pro 26H2 for Arm, build 26300.9457, with MacBoot's x64 version and the complete installer of Monterey 12.7.4. The sticks were virtual, of 62,026,416,128 bytes. `MacBoot.Storage.Tests` and `MacBoot.Installer.Tests` passed there too, with none skipped.
+On 30 December 2026, in Windows 11 Pro 26H2 for Arm, build 26300.9457, with MacBoot's x64 version and the complete installer of Monterey 12.7.4. All sticks were virtual.
+
+#### With the window
+
+The sticks had 32 GB, and the screen 1024 × 768 or 800 × 600 pixels.
+
+| What was done | Result |
+| --- | --- |
+| a whole drive with the mouse, from choosing the stick to ejecting it | finished in 2 to 3 minutes; every file is the same as in Apple's package |
+| the same with the keyboard alone | the same; whatever had the focus could be seen, on every page and in every question |
+| from a normal account | works up to the point where Windows asks for an administrator's name and password. What follows was only tried [without the window](#without-the-window) |
+| "No" to Windows's question | "Windows didn't allow MacBoot to write to the USB drive.", "Nothing was erased."; after "Back", the stick and the installer are still chosen |
+| the window closed while MacBoot writes | it asks first. After "Stop", it's gone within a second, and the stick doesn't look like a finished one |
+| cancelled during the check | stops without asking, nothing erased |
+| the stick unplugged during the question, during the check, and while writing | "The USB drive was disconnected." within a second. The question closes by itself, and the stick has to be chosen again |
+| a card put into a card reader while MacBoot is open | it's there as soon as the list is opened |
+| a stick of 8 GB | "The USB drive is too small.", and the button stays off |
+| a text file, and the first 300 MB of an installer, dropped on the window | "This file isn't an installer package.", "This installer is incomplete." |
+| light and dark, 100%, 125% and 200%, also changed while MacBoot is open | it follows at once. Where the screen is too small, the text scrolls and the buttons stay visible |
+| what a screen reader gets to know, listed with Windows's UI Automation | every control has a name; the whole question is announced, and each step once. Nobody has listened to it with a real screen reader yet |
+| ejected | "You can unplug the USB drive now." |
+| started from inside a ZIP file, or without its libraries | a message says to extract all files first |
+
+#### Without the window
+
+These runs used `MacBoot.VirtualStick`, mostly with sticks of 62,026,416,128 bytes. `MacBoot.Storage.Tests` and `MacBoot.Installer.Tests` passed there too, with none skipped.
 
 | Making a drive | Result |
 | --- | --- |
