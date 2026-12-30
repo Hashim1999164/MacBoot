@@ -6,7 +6,7 @@ MacBoot is a free, open-source program for Windows 10 and 11. It turns Apple's m
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site/images/window-dark.png">
-  <img src="site/images/window-light.png" width="582" alt="MacBoot's window in Windows 11. A USB drive and an installer for macOS Monterey are chosen, and a line says that this version hasn't been tested on a real Mac yet.">
+  <img src="site/images/window-light.png" width="582" alt="MacBoot's window in Windows 11. A USB drive and the installer for macOS Golden Gate 27.3.1 are chosen, and a line says that this version hasn't been tested on a real Mac yet.">
 </picture>
 
 > **This is an early test version.** It makes complete drives in Windows 11, and every file on them is the same as in Apple's package. But so far that was only tried with virtual USB sticks in a virtual PC, and no Mac has started from one of its drives yet. [You can help to find out.](#help)
@@ -51,8 +51,8 @@ MacBoot goes by what's in Apple's package and not by the number of the version. 
 | Recognise Apple's installers for macOS 11 to 27, read version and build, check Apple's signature | tested with Apple's real files |
 | Unpack the installer app for macOS 11 to 27, and the startup files for Intel Macs for macOS 11 to 26 | tested with Apple's real files |
 | Unpack the recovery system that an Intel Mac starts from | tested with Apple's real one for Monterey |
-| Write the drive: partition table, FAT32, HFS+, startup files | tested with a complete Monterey installer. Apple's own tools accept the result |
-| Read everything back and compare it | tested with the same installer |
+| Write the drive: partition table, FAT32, HFS+, startup files | tested with the complete installers of Monterey 12.7.4 and Golden Gate 27.3.1. Apple's own tools accept the result |
+| Read everything back and compare it | tested with the same two |
 | Find USB drives on Windows, refuse all others, write to them | tested in Windows 11, in a virtual PC with virtual USB sticks |
 | The window: choose a drive and an installer, erase, follow the progress, cancel, eject | tested in Windows 11, in a virtual PC with virtual USB sticks |
 | Start a Mac from the drive | **not tested yet** |

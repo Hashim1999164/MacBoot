@@ -14,12 +14,12 @@ Every step has been built, and none needs Apple's tools, a second Mac, a driver 
 | --- | --- | --- | --- |
 | Tell a macOS installer from any other file, read its version and build | yes | all seven current installers, 11.7.11 to 27.3.1 | |
 | Check that Apple signed the package | yes | the same seven | |
-| Check the whole package against Apple's checksums | yes | all 12.4 GB of Monterey 12.7.4; copies of it with one changed bit, cut short, or with something added are refused | the larger versions |
+| Check the whole package against Apple's checksums | yes | all 12.4 GB of Monterey 12.7.4 and all 18.0 GB of Golden Gate 27.3.1; copies of the first one with one changed bit, cut short, or with something added are refused | the other versions |
 | Unpack the installer app | yes | the real app of all seven; for four of them, another program unpacks the same bytes and Apple's `codesign` accepts the result | |
 | Pick the right startup files for Intel Macs | yes | the six versions that have them; every file matches Apple's signed boot manifest | |
-| Unpack the recovery system | yes | the complete one of Monterey 12.7.4: it matches Apple's 107 checksums, and `hdiutil` accepts it; of the others, the start and the end | the other versions |
-| Write the partition table, FAT32 and HFS+ | yes | a virtual USB stick of 62 GB with all of Monterey 12.7.4, written by Windows 11; `fsck_hfs`, `fsck_msdos`, `bless` and macOS itself accept it, and every file is the same as in Apple's package | a real drive |
-| Read the finished drive back and compare it | yes | the same stick; a single changed bit is found | a real drive |
+| Unpack the recovery system for Intel Macs | yes | the complete one of Monterey 12.7.4: it matches Apple's 107 checksums, and `hdiutil` accepts it; of the others, the start and the end | the other versions |
+| Write the partition table, FAT32 and HFS+ | yes | virtual USB sticks with all of Monterey 12.7.4 and all of Golden Gate 27.3.1, written by Windows 11; `fsck_hfs`, `fsck_msdos`, `bless` and macOS itself accept it, and every file is the same as in Apple's package | a real drive |
+| Read the finished drive back and compare it | yes | the same sticks; a single changed bit is found | a real drive |
 | Find USB drives and refuse the wrong ones | yes | Windows 11 with virtual sticks, card readers and hard drives, also swapped, unplugged, encrypted and faulty ones; a make-believe Windows for what can't be staged there | real drives and card readers, Windows 10 |
 | Write to a USB drive on Windows | yes | Windows 11 with virtual sticks | a real drive, Windows 10 |
 | Run the disk work in a second process with administrator rights | yes | Windows 11, from an administrator's account and from a normal one | |

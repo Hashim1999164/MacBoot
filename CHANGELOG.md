@@ -10,6 +10,10 @@
 - The window says which Macs an installer is for, and at the end how to start each kind from the drive.
 - A package that has only some of the startup files for Intel Macs is refused before anything is erased.
 
+**Tested** in Windows 11, in a virtual PC with virtual USB sticks: complete drives with macOS 27.3.1. Every file on them is the same as in Apple's package, and Apple's own tools accept the drives. Apple's installers for macOS 11, 12, 13, 14, 15, 26 and 27 were read with the new version.
+
+**Not tested:** starting a Mac from the drive, with an Intel processor or with Apple silicon. Real USB sticks, Windows 10 and PCs that aren't virtual.
+
 ## 0.1.0
 
 The first version to try. **It's an early test version:** no Mac has started from one of its drives yet.

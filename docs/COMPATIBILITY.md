@@ -24,7 +24,7 @@
 
 Apple offers the versions before macOS 11 as about eleven loose files instead of one package, and MacBoot can't use those yet.
 
-For every version marked Experimental, the package named in the table was recognised, Apple's signature on it was checked, and its app was unpacked. Up to macOS 26, its startup files for Intel Macs were compared with Apple's signed boot manifest. For 11.7.11, 15.8.5, 26.7.5 and 27.3.1, Apple's own tools also checked an image with everything except the recovery system and the copy of the package. For 12.7.4, MacBoot did the whole job in Windows 11, onto a virtual USB stick, and every file on it is the same as in Apple's package.
+For every version marked Experimental, the package named in the table was recognised, Apple's signature on it was checked, and its app was unpacked. Up to macOS 26, its startup files for Intel Macs were compared with Apple's signed boot manifest. For 11.7.11, 15.8.5, 26.7.5 and 27.3.1, Apple's own tools also checked an image with everything except the recovery system and the copy of the package. For 12.7.4 and 27.3.1, MacBoot did the whole job in Windows 11, onto virtual USB sticks, and every file on them is the same as in Apple's package.
 
 One drive serves both kinds of Macs, if the version of macOS does. MacBoot's window says which Macs an installer is for.
 

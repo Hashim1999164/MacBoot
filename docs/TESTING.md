@@ -97,6 +97,11 @@ Never put a package or an image into the repository.
 | 30 December 2026 | `verify` on that image with one bit changed | found |
 | 30 December 2026 | all of Monterey 12.7.4 onto virtual sticks, by Windows 11 | [see below](#what-was-tried) |
 | 30 December 2026 | the same with the window, by mouse and by keyboard | [see below](#with-the-window) |
+| 31 December 2026 | `identify` on the same seven, after the engine had been rebuilt to go by contents instead of versions | the same as before |
+| 31 December 2026 | `partial` image of 27.3.1 with `check-image.sh` on macOS 27.2.1 | accepted, and the app is the same as the one that Apple's `cpio` unpacks |
+| 31 December 2026 | `image` with all of Golden Gate 27.3.1 (18.0 GB), on an M1 Pro, for a drive of 62,026,416,128 bytes | finished in 36 s on the Mac's own disk; accepted by `check-image.sh`, and with `compare-image.py`, every file is the same as in Apple's package |
+| 31 December 2026 | the same with Monterey 12.7.4, to see that nothing has changed for Intel Macs | finished in 40 s, with the same result |
+| 31 December 2026 | all of Golden Gate 27.3.1 onto two virtual sticks, with the window, by Windows 11 | [see below](#with-the-window) |
 | | anything on a PC that isn't virtual, or on a real USB drive | **not done yet** |
 
 ## On Windows
@@ -168,7 +173,7 @@ On a Mac with Apple silicon, Windows 11 for Arm runs at full speed and runs MacB
 
 ### What was tried
 
-On 30 December 2026, in Windows 11 Pro 26H2 for Arm, build 26300.9457, with MacBoot's x64 version and the complete installer of Monterey 12.7.4. All sticks were virtual.
+On 30 December 2026, in Windows 11 Pro 26H2 for Arm, build 26300.9457, with MacBoot's x64 version and the complete installer of Monterey 12.7.4. The runs with Golden Gate 27.3.1 are from the day after, with MacBoot 0.2.0. All sticks were virtual.
 
 #### With the window
 
@@ -178,6 +183,7 @@ The sticks had 32 GB, and the screen 1024 × 768 or 800 × 600 pixels.
 | --- | --- |
 | a whole drive with the mouse, from choosing the stick to ejecting it | finished in 2 to 3 minutes; every file is the same as in Apple's package |
 | the same with the keyboard alone | the same; whatever had the focus could be seen, on every page and in every question |
+| a whole drive with Golden Gate 27.3.1 (18.0 GB), once on a stick of 62 GB and once on one of 32 GB | finished in 2 minutes each; accepted by `check-image.sh`, and every file is the same as in Apple's package. The window says "For Macs with Apple silicon, not for Intel Macs" |
 | from a normal account | works up to the point where Windows asks for an administrator's name and password. What follows was only tried [without the window](#without-the-window) |
 | "No" to Windows's question | "Windows didn't allow MacBoot to write to the USB drive.", "Nothing was erased."; after "Back", the stick and the installer are still chosen |
 | the window closed while MacBoot writes | it asks first. After "Stop", it's gone within a second, and the stick doesn't look like a finished one |
