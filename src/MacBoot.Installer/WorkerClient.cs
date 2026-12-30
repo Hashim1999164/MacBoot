@@ -36,6 +36,9 @@ public static class WorkerClient
         await using var pipe = AdministratorPipe.Create(pipeName);
         using var worker = await Task.Run(() => Start(pipeName), cancel).ConfigureAwait(false);
         await ConnectAsync(pipe, worker).ConfigureAwait(false);
+
+        // Whoever waits for the user to give permission can stop now. The first number may take a while longer.
+        progress?.Report(new BuildProgress(BuildStage.CheckingInstaller, 0, 0));
         await FollowAsync(pipe, request, requireSameDrive, progress, cancel).ConfigureAwait(false);
     }
 

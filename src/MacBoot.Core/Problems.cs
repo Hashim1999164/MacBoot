@@ -55,17 +55,17 @@ public static class Problems
 
     public static Problem DriveChanged { get; } = new("drive-changed",
         "This isn't the drive you confirmed.",
-        "The USB drive was swapped or changed since you chose it. Nothing was erased.",
+        "The USB drive was swapped or changed since you chose it.",
         "Choose the drive again.");
 
     public static Problem DriveNotAllowed { get; } = new("drive-not-allowed",
         "MacBoot won't erase this drive.",
-        "Windows, MacBoot or the installer may be on it, or it may not be a removable USB drive. Nothing was erased.",
+        "Windows, MacBoot or the installer may be on it, or it may not be a removable USB drive.",
         "Choose another USB drive.");
 
     public static Problem DriveBusy { get; } = new("drive-busy",
         "Another program is using the USB drive.",
-        "A window or a file on the drive may still be open. Nothing was erased.",
+        "A window or a file on the drive may still be open.",
         "Close everything that uses the drive, then try again.");
 
     public static Problem DriveBlocked { get; } = new("drive-blocked",
@@ -85,7 +85,7 @@ public static class Problems
 
     public static Problem PermissionDenied { get; } = new("permission-denied",
         "Windows didn't allow MacBoot to write to the USB drive.",
-        "Writing a drive needs administrator permission. Nothing was erased.",
+        "Writing a drive needs administrator permission.",
         "Try again and choose Yes when Windows asks.");
 
     public static Problem WriteFailed { get; } = new("write-failed",
