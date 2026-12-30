@@ -3,7 +3,7 @@ using System.IO.Pipes;
 namespace MacBoot.Installer.Tests;
 
 /// <summary>One end of a two-way connection, made of two one-way pipes.</summary>
-internal sealed class Duplex(PipeStream input, PipeStream output) : Stream
+internal sealed class Duplex(Stream input, Stream output) : Stream
 {
     public override bool CanRead => true;
 
@@ -15,12 +15,15 @@ internal sealed class Duplex(PipeStream input, PipeStream output) : Stream
 
     public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
 
+    /// <summary>
+    /// What the window writes behaves as on Windows, without a buffer. The other way has one: here, both sides share one
+    /// process and one log, so what the window notes goes back to it, and without a buffer it would wait for itself.
+    /// </summary>
     public static (Duplex Window, Duplex Worker) CreatePair()
     {
-        var toWorker = new AnonymousPipeServerStream(PipeDirection.Out);
+        var toWorker = new UnbufferedPipe();
         var toWindow = new AnonymousPipeServerStream(PipeDirection.In);
-        return (new Duplex(toWindow, toWorker), new Duplex(new AnonymousPipeClientStream(PipeDirection.In, toWorker.ClientSafePipeHandle),
-            new AnonymousPipeClientStream(PipeDirection.Out, toWindow.ClientSafePipeHandle)));
+        return (new Duplex(toWindow, toWorker), new Duplex(toWorker, new AnonymousPipeClientStream(PipeDirection.Out, toWindow.ClientSafePipeHandle)));
     }
 
     public override void Flush() => output.Flush();

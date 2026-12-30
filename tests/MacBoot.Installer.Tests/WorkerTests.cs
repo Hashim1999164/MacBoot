@@ -97,13 +97,13 @@ public sealed class WorkerTests : IDisposable
     public async Task The_job_stops_when_the_window_disappears()
     {
         var stopped = false;
-        Request.Send(_window);
         var serving = Serve((report, stop) =>
         {
             _window.Dispose();
             stopped = stop.WaitHandle.WaitOne(10_000);
             report.Report(new BuildProgress(BuildStage.WritingFiles, 1, 100));
         });
+        Request.Send(_window);
         Assert.False(await serving);
         Assert.True(stopped);
     }
@@ -248,6 +248,23 @@ public sealed class WorkerTests : IDisposable
         Assert.False(await serving);
     }
 
+    [Fact]
+    public async Task Cancelling_before_the_worker_holds_the_drive_ends_both_sides()
+    {
+        // Windows may ask for permission for two minutes, so there's plenty of time to change one's mind.
+        using var cancel = new CancellationTokenSource();
+        await cancel.CancelAsync();
+        var wentOn = false;
+        var serving = Task.Run(() => Worker.Serve(_worker, (_, askWindow, _, _) =>
+        {
+            askWindow();
+            wentOn = true;
+        }));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => WorkerClient.FollowAsync(_window, Request, Agree, null, cancel.Token).WaitAsync(TimeSpan.FromSeconds(20)));
+        Assert.False(await serving.WaitAsync(TimeSpan.FromSeconds(20)));
+        Assert.False(wentOn);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("not json")]
@@ -263,13 +280,13 @@ public sealed class WorkerTests : IDisposable
     [InlineData("{\"Installer\":\"/a.pkg\",\"Drive\":{\"DevicePath\":\"x\",\"Serial\":\"\",\"Model\":\"\",\"Size\":1}}")]
     public async Task An_incomplete_request_is_refused_before_the_job_starts(string request)
     {
-        _window.Write([(byte)request.Length, 0, 0, 0, .. Encoding.UTF8.GetBytes(request)]);
         var started = false;
-        Assert.False(await Task.Run(() => Worker.Serve(_worker, (_, _, _, _) => started = true)));
-        Assert.False(started);
-        _worker.Dispose();
+        var serving = Task.Run(() => Worker.Serve(_worker, (_, _, _, _) => started = true));
+        _window.Write([(byte)request.Length, 0, 0, 0, .. Encoding.UTF8.GetBytes(request)]);
         using var reader = new StreamReader(_window);
-        Assert.Contains("\"Code\":\"unexpected\"", await reader.ReadToEndAsync(), StringComparison.Ordinal);
+        Assert.Contains("\"Code\":\"unexpected\"", await reader.ReadLineAsync(), StringComparison.Ordinal);
+        Assert.False(await serving);
+        Assert.False(started);
     }
 
     [Fact]

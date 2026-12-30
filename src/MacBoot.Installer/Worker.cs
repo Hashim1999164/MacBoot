@@ -86,17 +86,31 @@ public static partial class Worker
         {
             reporter.Send(new WorkerMessage { HoldsDrive = true });
             goAhead.Task.Wait(stop.Token);
+
+            // Both words may have come by now, and then "stop" wins.
+            stop.Token.ThrowIfCancellationRequested();
         }
     }
 
-    /// <summary>Everything from the window except "go ahead" means "stop", and so does the window closing its end.</summary>
+    /// <summary>
+    /// Everything from the window except "go ahead" means "stop", and so does the window closing its end. Only that ends this
+    /// method. The pipe has no buffer, so the window waits until somebody has read what it wrote. If it said "stop" and then
+    /// "go ahead" to nobody, it would never hear that the job was cancelled, and both sides would wait forever.
+    /// </summary>
     private static void Listen(Stream window, TaskCompletionSource goAhead, CancellationTokenSource stop)
     {
         try
         {
-            while (window.ReadByte() == GoAhead)
+            while (window.ReadByte() is var word and >= 0)
             {
-                goAhead.TrySetResult();
+                if (word == GoAhead)
+                {
+                    goAhead.TrySetResult();
+                }
+                else
+                {
+                    StopJob();
+                }
             }
         }
         catch (Exception error) when (error is IOException or ObjectDisposedException)
@@ -104,13 +118,18 @@ public static partial class Worker
             Log.Write("The window is gone.");
         }
 
-        try
+        StopJob();
+
+        void StopJob()
         {
-            stop.Cancel();
-        }
-        catch (ObjectDisposedException)
-        {
-            // The job ended first, so there's nothing left to stop.
+            try
+            {
+                stop.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // The job ended first, so there's nothing left to stop.
+            }
         }
     }
 
