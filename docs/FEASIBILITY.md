@@ -115,8 +115,9 @@ No open-source program that builds a full macOS installer drive on Windows by it
 
 | Part | Choice | Why |
 | --- | --- | --- |
-| Runtime | .NET 10 LTS (MIT) | [supported until November 2028](https://dotnet.microsoft.com/platform/support/policy/dotnet-core); can be shipped inside the app |
-| Window | Avalonia 12 (MIT) | draws its own controls, so it looks the same on Windows 10 and 11 |
+| Runtime | .NET 10 LTS (MIT, [parts of it for Windows not](#licence)) | [supported until November 2028](https://dotnet.microsoft.com/platform/support/policy/dotnet-core); can be shipped inside the app |
+| Window | Avalonia 12 (MIT) with Skia (BSD, [one part of it not](#licence)) and HarfBuzz (MIT) | draws its own controls, so it looks the same on Windows 10 and 11 |
+| Icons | Lucide (ISC and MIT) | one style for everything |
 | Calls to Windows | CsWin32 (MIT) | generates the declarations from Microsoft's own descriptions, so they can't be typed wrong |
 | XAR, pbzx, cpio, disk images, HFS+ | MacBoot's own code | nothing maintained for .NET covers them with limits against hostile files |
 | Tests | xUnit (Apache-2.0), DiscUtils (MIT) | an independent reader for what MacBoot writes |
@@ -125,7 +126,14 @@ No open-source program that builds a full macOS installer drive on Windows by it
 
 ## Licence
 
-MacBoot is under the **GPL, version 3 or later**. It keeps MacBoot free, as the specification asks: anyone may change and share it, but only as open source. It's compatible with every dependency above and with learning from Rufus. As long as nobody else has contributed, the owner can still choose another licence.
+MacBoot is under the **GPL, version 3 or later**. It keeps MacBoot free, as the specification asks: anyone may change and share it, but only as open source. It allows learning from Rufus. As long as nobody else has contributed, the owner can still choose another licence.
+
+**One thing has to be settled before MacBoot is published.** Two parts inside the finished program have terms of their own, and it isn't clear that these fit the GPL:
+
+- Some of the files of .NET for Windows are under Microsoft's [.NET Library License](https://github.com/dotnet/core/blob/main/license-information-windows.md) instead of the MIT licence.
+- Skia's library for Windows contains Adobe's DNG SDK. Its licence makes demands on those who sell products with it, and it names the law of California. Debian has [discussed it](https://alioth-lists.debian.net/pipermail/pkg-kde-extras/2020-February/031527.html), and no final decision was found.
+
+The authors of the GPL [describe the way out](https://www.gnu.org/licenses/gpl-faq.html#GPLIncompatibleLibs): MacBoot's own licence can permit combining it with these two. Only the owner can add that. Using MacBoot, building it and changing it isn't affected.
 
 - **Apple's installers** stay under Apple's licence. MacBoot contains none of Apple's files, not even in its tests, and only reads what the user chose or downloaded from Apple.
 - **Apple's published source code** is under the APSL, which doesn't fit the GPL. Facts such as the layout of a chunk list were read there. No code was copied.
@@ -143,6 +151,7 @@ In short: every format has tests with small files made for the purpose, a second
 | Does Windows ever refuse to overwrite the last sectors of a USB drive? Rufus notes that it sometimes does. Windows 11 never did so far. | more drives |
 | Do antivirus programs other than Microsoft's get in the way? | reports from people who use them |
 | Does everything work the same on Windows 10? | the same tests there |
+| May the finished program contain the [two parts](#licence) whose terms may not fit the GPL? | a permission that the owner adds to MacBoot's licence, before MacBoot is published |
 
 ## Sources
 
