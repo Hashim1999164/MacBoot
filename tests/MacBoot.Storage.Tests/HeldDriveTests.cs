@@ -221,6 +221,34 @@ public class HeldDriveTests
         Assert.Equal("close disk 2", _windows.History[^1]);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_drive_protected_by_BitLocker_is_refused_while_everything_is_still_on_it(bool isUnlocked)
+    {
+        // Seen on Windows 11. Without the password, it refuses the first write already. With it, the first GB was gone when
+        // Windows refused to overwrite what BitLocker needs for itself.
+        var stick = _windows.PlugIn();
+        var volume = _windows.Volumes.Single(volume => volume.Letter == "E:");
+        (volume.IsEncrypted, volume.ReadError) = (true, isUnlocked ? null : unchecked((int)0x80310000));
+        using var hold = Hold(stick.Identity);
+        Assert.Equal("drive-encrypted", Refusal(() => hold.OpenForErasing(default)));
+        Assert.Empty(stick.Contents.Writes);
+        Assert.Equal(["open disk 2 alone", "lock E:", "unlock E:", "close disk 2"], _windows.History);
+    }
+
+    [Fact]
+    public void A_place_that_cannot_be_read_any_more_does_not_make_a_drive_encrypted()
+    {
+        // Flash memory often works again once it's written. If it doesn't, writing or reading back fails.
+        var stick = _windows.PlugIn();
+        _windows.Volumes.Single(volume => volume.Letter == "E:").ReadError = 23;
+        using var hold = Hold(stick.Identity);
+        using var drive = hold.OpenForErasing(default);
+        drive.Write(0, new byte[512]);
+        Assert.Single(stick.Contents.Writes);
+    }
+
     [Fact]
     public void A_program_that_lets_go_after_a_moment_is_waited_for()
     {
@@ -360,7 +388,7 @@ public class HeldDriveTests
     [InlineData(4096)]
     public void Any_part_can_be_read_although_Windows_reads_whole_sectors(int sectorSize)
     {
-        var stick = _windows.PlugIn(size: 1 << 20, sectorSize: sectorSize);
+        var stick = _windows.PlugIn(size: 2 << 20, sectorSize: sectorSize);
         using var hold = Hold(stick.Identity);
         using var drive = hold.OpenForErasing(default);
         var data = TestData.Bytes(1 << 20);

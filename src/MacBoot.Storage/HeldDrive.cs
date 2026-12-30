@@ -93,7 +93,7 @@ public sealed class HeldDrive : IDisposable
             // while the first ones are being locked, so this goes on until there are no new ones.
             while (_drives.VolumesOn(number, volumes.Keys).FirstOrDefault() is { } volume)
             {
-                volumes.Add(volume, Lock(volume, cancel));
+                volumes.Add(volume, Lock(volume, disk, cancel));
             }
 
             // Locking can take a while, so this is the last look. From here on, every write starts with one of its own.
@@ -162,7 +162,7 @@ public sealed class HeldDrive : IDisposable
         }
     }
 
-    private IDeviceHandle Lock(string volume, CancellationToken cancel)
+    private IDeviceHandle Lock(string volume, IDeviceHandle disk, CancellationToken cancel)
     {
         // Open files don't get in the way here, only of the lock below. What does is another program's lock, or a company's
         // rule against writing to USB drives. Windows 11 says "access denied" to both.
@@ -172,6 +172,7 @@ public sealed class HeldDrive : IDisposable
             // The lock fails while anything on the volume is open, and it's never forced. That also protects drives in
             // ways no list of rules covers: whatever uses this one may be a file the user still needs.
             Patiently(() => handle.Ask(PInvoke.FSCTL_LOCK_VOLUME), Problems.DriveBusy, cancel);
+            RequireUnencrypted(handle, disk);
             handle.Ask(PInvoke.FSCTL_DISMOUNT_VOLUME);
             return handle;
         }
@@ -179,6 +180,37 @@ public sealed class HeldDrive : IDisposable
         {
             handle.Dispose();
             throw;
+        }
+    }
+
+    /// <summary>
+    /// BitLocker goes on protecting what it needs for itself on a drive, even when MacBoot has locked the volume. Windows 11
+    /// refused that only after the first GB had been overwritten. BitLocker sits between the volume and the disk, so the
+    /// same place doesn't look the same from both sides. That shows it before anything is written.
+    /// </summary>
+    private void RequireUnencrypted(IDeviceHandle volume, IDeviceHandle disk)
+    {
+        if (DiskQuestions.StartOf(volume) is not { } start)
+        {
+            return;
+        }
+
+        var (fromVolume, fromDisk) = (new byte[Facts.SectorSize!.Value], new byte[Facts.SectorSize!.Value]);
+        try
+        {
+            volume.Read(0, fromVolume);
+            disk.Read(start, fromDisk);
+        }
+        catch (Win32Exception error) when (error.NativeErrorCode != WindowsError.LockedByBitLocker && !WindowsError.IsGone(error))
+        {
+            // A place that can't be read may well be written, and then everything is read back anyway.
+            Log.Write($"The start of a volume couldn't be read: Windows error {error.NativeErrorCode}");
+            return;
+        }
+
+        if (!fromVolume.AsSpan().SequenceEqual(fromDisk))
+        {
+            throw new MacBootException(Problems.DriveEncrypted);
         }
     }
 

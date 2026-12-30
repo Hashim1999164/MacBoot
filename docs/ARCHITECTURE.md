@@ -87,6 +87,8 @@ The worker also asks Windows not to go to sleep. On battery, some laptops do so 
 
 Open files, a write-protection switch, security software, a company's rules, BitLocker: there are many reasons why Windows may refuse. Checking the installer takes minutes, and nobody should hear of such a reason only after that. So the worker opens and locks the drive once before the check, writes nothing, and lets it go. After the check it does all of this again, together with every comparison from the list above, right before the first write.
 
+**BitLocker** needs a check of its own, because Windows doesn't refuse in time. It lets MacBoot lock the volume of an unlocked BitLocker drive and erase the first GB, and only then refuses the places where BitLocker keeps its own data. BitLocker sits between the volume and the disk, so MacBoot reads the first sector of the volume from both sides. If the two aren't the same, the drive is encrypted, and MacBoot refuses it while everything is still on it. The user can format such a drive in File Explorer, even without knowing its password.
+
 Only controlled folder access, a part of Windows Security that's off by default, can't be noticed before the first write. It refuses that one, so nothing is erased then either.
 
 ## Files from strangers

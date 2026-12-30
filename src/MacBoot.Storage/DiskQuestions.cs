@@ -61,10 +61,9 @@ internal static class DiskQuestions
     /// </summary>
     public static IReadOnlyList<uint>? DisksOf(IDeviceHandle volume)
     {
-        const int MostDisks = 64;
         try
         {
-            return ParseExtents(volume.Ask(PInvoke.IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS, maxAnswer: ExtentsStart + (MostDisks * Marshal.SizeOf<DISK_EXTENT>())));
+            return [.. AskExtents(volume).Select(extent => extent.DiskNumber).Distinct()];
         }
         catch (Exception first) when (IsNoAnswer(first))
         {
@@ -87,7 +86,19 @@ internal static class DiskQuestions
         }
     }
 
-    private static int ExtentsStart => (int)Marshal.OffsetOf<VOLUME_DISK_EXTENTS>(nameof(VOLUME_DISK_EXTENTS.Extents));
+    /// <summary>Where a volume begins on its disk. Null when it doesn't say, or when it's in more than one piece.</summary>
+    public static long? StartOf(IDeviceHandle volume) =>
+        Ask("volume's place", () => AskExtents(volume) is [var only] ? new Answer<long>(only.StartingOffset) : throw new InvalidDataException("It's in several pieces."))?.Value;
+
+    private static DISK_EXTENT[] AskExtents(IDeviceHandle volume)
+    {
+        const int MostExtents = 64;
+        var start = (int)Marshal.OffsetOf<VOLUME_DISK_EXTENTS>(nameof(VOLUME_DISK_EXTENTS.Extents));
+        var answer = volume.Ask(PInvoke.IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS, maxAnswer: start + (MostExtents * Marshal.SizeOf<DISK_EXTENT>()));
+        var count = Read<uint>(answer);
+        var extents = MemoryMarshal.Cast<byte, DISK_EXTENT>(answer.AsSpan(Math.Min(start, answer.Length)));
+        return count > 0 && count <= extents.Length ? extents[..(int)count].ToArray() : throw new InvalidDataException("The answer is incomplete.");
+    }
 
     private static byte[] QueryDescriptor(IDeviceHandle disk)
     {
@@ -115,24 +126,6 @@ internal static class DiskQuestions
 
     private static STORAGE_DEVICE_NUMBER AskNumber(IDeviceHandle device) =>
         Read<STORAGE_DEVICE_NUMBER>(device.Ask(PInvoke.IOCTL_STORAGE_GET_DEVICE_NUMBER, maxAnswer: Marshal.SizeOf<STORAGE_DEVICE_NUMBER>()));
-
-    private static uint[] ParseExtents(byte[] answer)
-    {
-        var count = Read<uint>(answer);
-        var extents = MemoryMarshal.Cast<byte, DISK_EXTENT>(answer.AsSpan(Math.Min(ExtentsStart, answer.Length)));
-        if (count == 0 || count > extents.Length)
-        {
-            throw new InvalidDataException("The answer is incomplete.");
-        }
-
-        var disks = new HashSet<uint>();
-        foreach (var extent in extents[..(int)count])
-        {
-            disks.Add(extent.DiskNumber);
-        }
-
-        return [.. disks];
-    }
 
     private static bool IsWritable(IDeviceHandle disk)
     {

@@ -73,6 +73,11 @@ public static class Problems
         "Security software, another program, or a rule set by your company may be protecting the drive.",
         "Allow MacBoot in your security software and close other programs, then try again. On a company PC, ask the people who manage it.");
 
+    public static Problem DriveEncrypted { get; } = new("drive-encrypted",
+        "The USB drive is encrypted.",
+        "BitLocker, or a similar program, protects the drive and doesn't let MacBoot overwrite it.",
+        "Right-click the drive in File Explorer and choose Format, which removes the encryption and all files. Then try again.");
+
     public static Problem DriveWriteProtected { get; } = new("drive-write-protected",
         "The USB drive is write-protected.",
         "It may have a small lock switch, or Windows may be set to keep USB drives read-only.",

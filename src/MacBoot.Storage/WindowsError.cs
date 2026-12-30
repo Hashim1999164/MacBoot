@@ -24,9 +24,10 @@ internal static class WindowsError
     public const int DeviceNotConnected = 1167;
     public const int Timeout = 1460;
     public const int DeviceRemoved = 1617;
+    public const int LockedByBitLocker = unchecked((int)0x80310000);
 
     /// <summary>
-    /// What to tell the user when working with the drive fails. This is also used while writing, so none of the three
+    /// What to tell the user when working with the drive fails. This is also used while writing, so none of the problems
     /// chosen here may say that nothing was erased.
     /// </summary>
     public static MacBootException Explain(Win32Exception error, Problem otherwise) => new(error.NativeErrorCode switch
@@ -35,6 +36,7 @@ internal static class WindowsError
         NotReady or FileInvalid or NoMedia => Problems.DriveGone,
         WriteProtected => Problems.DriveWriteProtected,
         AccessDenied => Problems.DriveBlocked,
+        LockedByBitLocker => Problems.DriveEncrypted,
         _ => otherwise,
     }, error);
 

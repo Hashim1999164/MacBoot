@@ -76,6 +76,12 @@ internal sealed class FakeVolume(string letter, params FakeDisk[] disks)
     /// <summary>The error when somebody wants to write to it. Windows 11 says 5 when a policy forbids writing to USB drives.</summary>
     public int? WriteError { get; set; }
 
+    /// <summary>The error when somebody reads from it.</summary>
+    public int? ReadError { get; set; }
+
+    /// <summary>Whether something like BitLocker sits between the volume and the disk. Then the two don't show the same.</summary>
+    public bool IsEncrypted { get; set; }
+
     /// <summary>Called before each answer. Tests use it to keep others waiting.</summary>
     public Action? BeforeAnswer { get; set; }
 
@@ -94,6 +100,7 @@ internal sealed class FakeWindows : IDiskApi
 {
     private const uint QueryProperty = 0x2D1400, DeviceNumber = 0x2D1080, Geometry = 0x700A0, Writable = 0x70024, LookAgain = 0x70140, CheckVerify = 0x2D0800;
     private const uint Extents = 0x560000, Lock = 0x90018, Dismount = 0x90020;
+    private const long VolumeStart = 1L << 20;
     private readonly List<string> _history = [];
 
     public FakeWindows()
@@ -376,8 +383,8 @@ internal sealed class FakeWindows : IDiskApi
                     foreach (var (index, disk) in volume.Disks.Index())
                     {
                         Put(extents, 8 + (24 * index), disk.Number);
-                        Put(extents, 16 + (24 * index), 1L << 20);
-                        Put(extents, 24 + (24 * index), disk.Contents.Length - (1L << 20));
+                        Put(extents, 16 + (24 * index), VolumeStart);
+                        Put(extents, 24 + (24 * index), disk.Contents.Length - VolumeStart);
                     }
 
                     return extents.Length <= maxAnswer ? extents : throw new Win32Exception(234);
@@ -404,7 +411,19 @@ internal sealed class FakeWindows : IDiskApi
             }
         }
 
-        public void Read(long offset, Span<byte> buffer) => throw new NotSupportedException();
+        public void Read(long offset, Span<byte> buffer)
+        {
+            if ((access == DeviceAccess.Query ? 5 : volume.ReadError) is { } error)
+            {
+                throw new Win32Exception(error);
+            }
+
+            volume.Disks[0].Contents.ReadExactly(VolumeStart + offset, buffer);
+            foreach (ref var value in buffer)
+            {
+                value ^= volume.IsEncrypted ? (byte)0x5A : (byte)0;
+            }
+        }
 
         public void Write(long offset, ReadOnlySpan<byte> data) => throw new NotSupportedException();
 
