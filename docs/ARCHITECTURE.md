@@ -40,6 +40,14 @@ Catalog and Downloader follow when there is code for them.
 
 Only when Verify returns is the drive called finished. It proves that the drive holds what it should. It doesn't prove that a Mac starts from it.
 
+What goes on the drive depends on what's in the package, and never on the version of macOS:
+
+- **`MacInstallerPackage`** reads name, build and size from the package's own description. It also looks into the disk image, for the exact version and for the archive with macOS in it. In a macOS that's newer than MacBoot, that second part may be missing.
+- **`InstallerMedia`** puts the app, the whole package and the marker `.IAPhysicalMedia` on every drive. Macs with Apple silicon need nothing else.
+- **`IntelStartup`** adds what an Intel Mac starts from, if the package has it. All of these files have to be there then, and they have to match Apple's manifest.
+
+So a new macOS needs no change in MacBoot, as long as Apple signs and packs it as before. [FEASIBILITY.md](FEASIBILITY.md#a-macos-that-macboot-doesnt-know) says where the limits are.
+
 Nothing is unpacked to the PC's disk. Files go from the package to the drive in one stream, so there are no temporary files to clean up, and memory use doesn't depend on the size of the package.
 
 ## Keeping the wrong disk safe

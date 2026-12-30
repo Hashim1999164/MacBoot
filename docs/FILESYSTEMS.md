@@ -45,7 +45,11 @@ The format is documented in [TN1150](https://developer.apple.com/library/archive
 
 ### What makes the volume bootable
 
-Two of the eight "Finder info" numbers in the volume header: number 0 is the folder `/System/Library/CoreServices`, number 1 the file `boot.efi` in it. That's what `bless` sets on a Mac. Number 5 is set to the same folder, and 6 and 7 are a random volume ID. `bless --info` on a Mac reads them back correctly.
+That's different for the two kinds of Macs.
+
+**Apple silicon:** nothing in the volume itself. The partition has to have the type "Apple HFS+", and the file `.IAPhysicalMedia` has to be there. [FEASIBILITY.md](FEASIBILITY.md#on-every-drive) has the details. When the package has nothing for Intel Macs, as with macOS 27, the numbers below stay zero, except for the volume ID. SlickStick found all eight to be zero on a drive made by Apple's own tool.
+
+**Intel:** two of the eight "Finder info" numbers in the volume header: number 0 is the folder `/System/Library/CoreServices`, number 1 the file `boot.efi` in it. That's what `bless` sets on a Mac. Number 5 is set to the same folder, and 6 and 7 are a random volume ID. `bless --info` on a Mac reads them back correctly.
 
 The volume's own icon is the file `.VolumeIcon.icns` together with the "custom icon" flag (`0x0400`) on the root folder.
 
