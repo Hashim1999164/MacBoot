@@ -102,7 +102,8 @@ Never put a package or an image into the repository.
 | 31 December 2026 | `image` with all of Golden Gate 27.3.1 (18.0 GB), on an M1 Pro, for a drive of 62,026,416,128 bytes | finished in 36 s on the Mac's own disk; accepted by `check-image.sh`, and with `compare-image.py`, every file is the same as in Apple's package |
 | 31 December 2026 | the same with Monterey 12.7.4, to see that nothing has changed for Intel Macs | finished in 40 s, with the same result |
 | 31 December 2026 | all of Golden Gate 27.3.1 onto three virtual sticks, with the window, by Windows 11 | [see below](#with-the-window) |
-| | anything on a PC that isn't virtual, or on a real USB drive | **not done yet** |
+| 31 December 2026 | macOS 27 onto a real USB stick, with MacBoot 0.2.0 on an old Windows laptop, then a MacBook Air (M1) started from it | the installer opened and installed macOS 27 onto a new partition, which works. Reported by the project's owner |
+| | an Intel Mac, macOS 11 to 26 on any Mac, Windows 10 for certain | **not done yet** |
 
 ## On Windows
 
@@ -262,7 +263,7 @@ After every run that stopped while writing, the first and the last MiB of the dr
 
 Everything on the drive is lost. Use one that holds nothing you need, and unplug all others first.
 
-Except for numbers 7 and 9, all of this has worked in a virtual PC with Windows 11. Real drives and card readers may behave differently, and so may Windows 10.
+Except for numbers 7 and 9, all of this has worked in a virtual PC with Windows 11. Number 1 has also worked with a real stick on an ordinary laptop. The others haven't been tried there. Real drives and card readers may behave differently, and so may Windows 10.
 
 1. Make a drive with MacBoot. Note the version of Windows, the drive's model and size, how long it took, and the log.
 2. Unplug it, plug it in again, and compare it with the package once more.

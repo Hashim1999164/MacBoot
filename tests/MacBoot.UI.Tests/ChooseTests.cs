@@ -167,15 +167,19 @@ public class ChooseTests
 
     [AvaloniaTheory]
     [InlineData(Screen.Installer, "macOS Test 12.7.4", "For Intel Macs and Macs with Apple silicon", "no drive with this version of macOS has been tested")]
-    [InlineData(Screen.AppleSiliconInstaller, "macOS Test 27.3.1", "For Macs with Apple silicon, not for Intel Macs", "no drive with this version of macOS has been tested")]
+    [InlineData(Screen.AppleSiliconInstaller, "macOS Test 27.3.1", "For Macs with Apple silicon, not for Intel Macs", null)]
     [InlineData(Screen.UnknownInstaller, "macOS Test", "For Macs with Apple silicon, not for Intel Macs", "this macOS is newer than MacBoot")]
-    public async Task The_window_says_which_Macs_an_installer_is_for(string installer, string name, string macs, string caution)
+    public async Task The_window_says_which_Macs_an_installer_is_for(string installer, string name, string macs, string? caution)
     {
         using var screen = new Screen();
         await screen.GetReadyAsync(installer);
         Assert.Equal(name, screen.Choose.Installer?.Name);
         var text = Screen.TextIn(screen.Window);
-        Assert.All([macs, caution], part => Assert.Contains(part, text, StringComparison.Ordinal));
+        Assert.Contains(macs, text, StringComparison.Ordinal);
+        Assert.Contains(caution ?? string.Empty, text, StringComparison.Ordinal);
+
+        // A Mac has started from a drive with macOS 27, so there's nothing to warn about.
+        Assert.Equal(caution is not null, text.Contains("Experimental", StringComparison.Ordinal));
     }
 
     [AvaloniaFact]

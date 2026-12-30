@@ -8,7 +8,7 @@ Written 30 December 2026, and extended the day after with macOS 27 and Macs with
 
 MacBoot goes by what's inside a package and not by its version. So it also takes a macOS that's newer than MacBoot, [as far as anybody can know](#a-macos-that-macboot-doesnt-know).
 
-Every step has been built, and none needs Apple's tools, a second Mac, a driver or paid software. Each step that could be tried without a Mac's firmware has been tried with Apple's real files, and the whole job in Windows 11 with a virtual USB stick, as the table shows. Nothing has been booted yet, so no macOS version is called Supported. [COMPATIBILITY.md](COMPATIBILITY.md) keeps that list.
+Every step has been built, and none needs Apple's tools, a second Mac, a driver or paid software. Each step that could be tried without a Mac's firmware has been tried with Apple's real files, and the whole job in Windows 11 with a virtual USB stick, as the table shows. macOS 27 has started a Mac with Apple silicon and was installed from the drive, so it's called Supported. Nothing else has been booted yet. [COMPATIBILITY.md](COMPATIBILITY.md) keeps that list.
 
 | Step | Built | What it was tested on | What is still missing |
 | --- | --- | --- | --- |
@@ -18,13 +18,13 @@ Every step has been built, and none needs Apple's tools, a second Mac, a driver 
 | Unpack the installer app | yes | the real app of all seven; for four of them, another program unpacks the same bytes and Apple's `codesign` accepts the result | |
 | Pick the right startup files for Intel Macs | yes | the six versions that have them; every file matches Apple's signed boot manifest | |
 | Unpack the recovery system for Intel Macs | yes | the complete one of Monterey 12.7.4: it matches Apple's 107 checksums, and `hdiutil` accepts it; of the others, the start and the end | the other versions |
-| Write the partition table, FAT32 and HFS+ | yes | virtual USB sticks with all of Monterey 12.7.4 and all of Golden Gate 27.3.1, written by Windows 11; `fsck_hfs`, `fsck_msdos`, `bless` and macOS itself accept it, and every file is the same as in Apple's package | a real drive |
-| Read the finished drive back and compare it | yes | the same sticks; a single changed bit is found | a real drive |
+| Write the partition table, FAT32 and HFS+ | yes | virtual USB sticks with all of Monterey 12.7.4 and all of Golden Gate 27.3.1, written by Windows 11; `fsck_hfs`, `fsck_msdos`, `bless` and macOS itself accept it, and every file is the same as in Apple's package. A Mac has started from a real stick | |
+| Read the finished drive back and compare it | yes | the same sticks, and a real one; a single changed bit is found | |
 | Find USB drives and refuse the wrong ones | yes | Windows 11 with virtual sticks, card readers and hard drives, also swapped, unplugged, encrypted and faulty ones; a make-believe Windows for what can't be staged there | real drives and card readers, Windows 10 |
-| Write to a USB drive on Windows | yes | Windows 11 with virtual sticks | a real drive, Windows 10 |
+| Write to a USB drive on Windows | yes | Windows 11 with virtual sticks, and a real stick on an ordinary laptop | Windows 10 |
 | Run the disk work in a second process with administrator rights | yes | Windows 11, from an administrator's account and from a normal one | |
-| Do all of this from a window | yes | Windows 11, with the mouse and with the keyboard alone | a PC that isn't virtual, a real screen reader |
-| Start a Mac from the drive, open the installer, install macOS | | **not tested** | an Intel Mac, and a Mac with Apple silicon |
+| Do all of this from a window | yes | Windows 11, with the mouse and with the keyboard alone | a real screen reader |
+| Start a Mac from the drive, open the installer, install macOS | yes | a MacBook Air with an M1 chip and macOS 27, from a drive made on an ordinary Windows laptop | an Intel Mac, and macOS 11 to 26 |
 
 If the layout for Intel Macs turns out not to start one, there is a second one that other people report booting on real Macs. See [SlickStick](#existing-projects-worth-studying).
 
@@ -136,7 +136,7 @@ The drive needs a GUID partition table, a small FAT32 partition as Apple's Disk 
 One tested combination for each kind of Mac before anything else:
 
 - **macOS Monterey 12.7.6 on an Intel Mac without a T2 chip**, for example a MacBook Pro or iMac from 2015 to 2017. Those Macs have no startup security in the way, the package is one of the smallest, and it fits on a 16 GB drive.
-- **macOS 27 on any Mac with Apple silicon.**
+- **macOS 27 on any Mac with Apple silicon.** Done on 31 December 2026, with a MacBook Air (M1).
 
 And in this order:
 

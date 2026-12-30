@@ -73,9 +73,8 @@ jobs:
         with:
           subject-path: "*.zip"
       - name: Make the release
-        # A pre-release, as long as no real Mac has started from one of MacBoot's drives.
         run: |
           gh release create "$GITHUB_REF_NAME" *.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --prerelease --title "MacBoot ${GITHUB_REF_NAME#v}" --notes-file notes.md
+            --verify-tag --title "MacBoot ${GITHUB_REF_NAME#v}" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}

@@ -6,10 +6,10 @@ MacBoot is a free, open-source program for Windows 10 and 11. It turns Apple's m
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site/images/window-dark.png">
-  <img src="site/images/window-light.png" width="582" alt="MacBoot's window in Windows 11. A USB drive and the installer for macOS Golden Gate 27.3.1 are chosen, and a line says that this version hasn't been tested on a real Mac yet.">
+  <img src="site/images/window-light.png" width="582" alt="MacBoot's window in Windows 11. A USB drive and the installer for macOS Golden Gate 27.3.1 are chosen.">
 </picture>
 
-> **This is an early test version.** It makes complete drives in Windows 11, and every file on them is the same as in Apple's package. But so far that was only tried with virtual USB sticks in a virtual PC, and no Mac has started from one of its drives yet. [You can help to find out.](#help)
+> **It works on real hardware.** A drive with macOS 27, made on an ordinary Windows laptop, started a MacBook Air with an M1 chip and installed macOS on it. The older versions of macOS are made the same way, but nobody has started a Mac from one of those yet. [You can help to find out.](#help)
 
 **[Download](https://github.com/Hashim1999164/MacBoot/releases)** · **[Step-by-step guide](https://hashim1999164.github.io/MacBoot/guide/)** · **[Troubleshooting](docs/TROUBLESHOOTING.md)** · **[Questions](#questions)**
 
@@ -37,10 +37,10 @@ The [step-by-step guide](https://hashim1999164.github.io/MacBoot/guide/) has pic
 | --- | --- | --- | --- |
 | Big Sur 11, Monterey 12, Ventura 13 | experimental | experimental | 16 GB |
 | Sonoma 14, Sequoia 15, Tahoe 26 | experimental | experimental | 32 GB |
-| Golden Gate 27 | doesn't run there | experimental | 32 GB |
+| Golden Gate 27 | doesn't run there | **supported** | 32 GB |
 | High Sierra 10.13, Mojave 10.14, Catalina 10.15 | not yet | don't run there | |
 
-"Experimental" means that everything is built, but nobody has started a Mac from it yet. [Compatibility](docs/COMPATIBILITY.md) has the details, and every result on real hardware.
+"Supported" means that a real Mac has started from such a drive. "Experimental" means that everything is built, but nobody has started a Mac from it yet. [Compatibility](docs/COMPATIBILITY.md) has the details, and every result on real hardware.
 
 MacBoot goes by what's in Apple's package and not by the number of the version. So it's also made for versions that aren't out yet, [as far as that's possible](docs/FEASIBILITY.md#a-macos-that-macboot-doesnt-know).
 
@@ -53,9 +53,9 @@ MacBoot goes by what's in Apple's package and not by the number of the version. 
 | Unpack the recovery system that an Intel Mac starts from | tested with Apple's real one for Monterey |
 | Write the drive: partition table, FAT32, HFS+, startup files | tested with the complete installers of Monterey 12.7.4 and Golden Gate 27.3.1. Apple's own tools accept the result |
 | Read everything back and compare it | tested with the same two |
-| Find USB drives on Windows, refuse all others, write to them | tested in Windows 11, in a virtual PC with virtual USB sticks |
-| The window: choose a drive and an installer, erase, follow the progress, cancel, eject | tested in Windows 11, in a virtual PC with virtual USB sticks |
-| Start a Mac from the drive | **not tested yet** |
+| Find USB drives on Windows, refuse all others, write to them | tested, also with a real USB stick on an ordinary laptop |
+| The window: choose a drive and an installer, erase, follow the progress, cancel, eject | tested in Windows 11 |
+| Start a Mac from the drive and install macOS | works with macOS 27 on a MacBook Air with an M1 chip. Not tried yet with Intel Macs and with macOS 11 to 26 |
 | Download from Apple | not built yet |
 
 ## How it keeps your disks safe
@@ -68,10 +68,10 @@ MacBoot goes by what's in Apple's package and not by the number of the version. 
 ## Questions
 
 **Can I really make a macOS installer without a Mac?**
-Yes, that's what MacBoot is for. Apple's own tool, `createinstallmedia`, only runs on macOS, and Windows can't write the kind of volume that a Mac installer needs (HFS+). MacBoot writes it by itself. What's still missing is the proof that a real Mac starts from the result.
+Yes, that's what MacBoot is for. Apple's own tool, `createinstallmedia`, only runs on macOS, and Windows can't write the kind of volume that a Mac installer needs (HFS+). MacBoot writes it by itself. With macOS 27, a real Mac has started from the result and installed macOS.
 
 **Does it work for Macs with an M1 chip or later?**
-It's made for them too, with macOS 11 to 27, but nobody has started one from its drives yet. The same drive also works for Intel Macs, except with macOS 27, which doesn't run on those. MacBoot shows which Macs an installer is for.
+Yes. macOS 27 was installed on a MacBook Air with an M1 chip from one of its drives. macOS 11 to 26 are made for them too, but nobody has tried those yet. The same drive also works for Intel Macs, except with macOS 27, which doesn't run on those. MacBoot shows which Macs an installer is for.
 
 **What if a new macOS comes out?**
 MacBoot doesn't go by the version, so it should take the new installer as it is. If Apple has changed too much, MacBoot says so before it erases anything.
@@ -96,7 +96,7 @@ Nothing, and nothing. MacBoot has no accounts, no ads and no statistics, and it 
 
 ## Help
 
-The most useful thing you can do needs no programming: **make a drive, try it on a Mac, and [tell what happened](https://github.com/Hashim1999164/MacBoot/issues/new?template=hardware-test.yml)**, also if it didn't work. Results from Windows 10, from ordinary PCs and with real USB sticks are missing too.
+The most useful thing you can do needs no programming: **make a drive, try it on a Mac, and [tell what happened](https://github.com/Hashim1999164/MacBoot/issues/new?template=hardware-test.yml)**, also if it didn't work. What's missing most are Intel Macs and macOS 11 to 26.
 
 Do you want to change something? [Contributing](CONTRIBUTING.md) explains how, and which rules every change has to follow. If you found a way to make MacBoot erase the wrong drive, please [report it privately](SECURITY.md).
 

@@ -91,7 +91,7 @@ That's normal. The drive has a volume for Macs (HFS+), and Windows can't read th
 
 ## Afterwards, on the Mac
 
-No Mac has started from one of MacBoot's drives yet. If it doesn't work, it may well be MacBoot's fault, and [your result](https://github.com/Hashim1999164/MacBoot/issues/new?template=hardware-test.yml) helps to find out.
+A MacBook Air with an M1 chip has started from a drive with macOS 27. Intel Macs and macOS 11 to 26 haven't been tried yet. If it doesn't work, it may well be MacBoot's fault, and [your result](https://github.com/Hashim1999164/MacBoot/issues/new?template=hardware-test.yml) helps to find out.
 
 There are two kinds of Macs, and they start from a drive in different ways. If you don't know yours, open the Apple menu and choose "About This Mac": it names an Intel processor, or a chip like M1.
 

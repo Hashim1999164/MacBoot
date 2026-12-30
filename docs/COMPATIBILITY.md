@@ -7,7 +7,7 @@
 | Unsupported | There is no reliable implementation |
 | Unknown | MacBoot doesn't recognise the package |
 
-**Nothing is Supported yet. No drive made by MacBoot has been started on a Mac.**
+**macOS 27 is Supported on Macs with Apple silicon.** No Intel Mac and no other version of macOS has been tried yet.
 
 ## Versions of macOS
 
@@ -20,11 +20,11 @@
 | Sonoma 14 | 14.8.10 (23J643) | Experimental | Experimental | 32 GB |
 | Sequoia 15 | 15.8.5 (24H350) | Experimental | Experimental | 32 GB |
 | Tahoe 26 | 26.7.5 (25G450) | Experimental | Experimental | 32 GB |
-| Golden Gate 27 | 27.3.1 (26C91) | doesn't run there | Experimental | 32 GB |
+| Golden Gate 27 | 27.3.1 (26C91) | doesn't run there | **Supported** | 32 GB |
 
 Apple offers the versions before macOS 11 as about eleven loose files instead of one package, and MacBoot can't use those yet.
 
-For every version marked Experimental, the package named in the table was recognised, Apple's signature on it was checked, and its app was unpacked. Up to macOS 26, its startup files for Intel Macs were compared with Apple's signed boot manifest. For 11.7.11, 15.8.5, 26.7.5 and 27.3.1, Apple's own tools also checked an image with everything except the recovery system and the copy of the package. For 12.7.4 and 27.3.1, MacBoot did the whole job in Windows 11, onto virtual USB sticks, and every file on them is the same as in Apple's package.
+For every version from macOS 11, the package named in the table was recognised, Apple's signature on it was checked, and its app was unpacked. Up to macOS 26, its startup files for Intel Macs were compared with Apple's signed boot manifest. For 11.7.11, 15.8.5, 26.7.5 and 27.3.1, Apple's own tools also checked an image with everything except the recovery system and the copy of the package. For 12.7.4 and 27.3.1, MacBoot made whole drives in Windows 11, and every file on them is the same as in Apple's package.
 
 One drive serves both kinds of Macs, if the version of macOS does. MacBoot's window says which Macs an installer is for.
 
@@ -38,7 +38,7 @@ Three things a drive can't change:
 
 ## Windows
 
-MacBoot is made for Windows 10 and 11, 64-bit. It works in Windows 11 26H2 in a virtual PC, with virtual USB sticks, from choosing the drive in the window to ejecting it: [what was tried](TESTING.md#what-was-tried). **It hasn't run on Windows 10, on an ordinary PC, or with a real USB drive yet.**
+MacBoot is made for Windows 10 and 11, 64-bit. It has made a drive on an ordinary laptop with a real USB stick, and in Windows 11 26H2 everything from choosing the drive to ejecting it was tried: [what was tried](TESTING.md#what-was-tried). The laptop's version of Windows wasn't noted, so nobody knows for certain yet that Windows 10 works.
 
 ## Hardware log
 
@@ -46,4 +46,4 @@ One line for every attempt, also the failed ones. [TESTING.md](TESTING.md#testin
 
 | Date | Mac model | Chip | macOS on the drive | USB drive | MacBoot version | Drive appears | Installer opens | macOS installed | Tested by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | | | | |
+| 31 December 2026 | MacBook Air | M1 | 27, build not noted | not noted | 0.2.0, on an old Windows laptop | yes | yes | yes, onto a new partition | the project's owner |

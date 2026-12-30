@@ -201,6 +201,7 @@ public class CreateTests
         Assert.Contains("hold the power button", text, StringComparison.Ordinal);
         Assert.Equal(intel, text.Contains("hold the Option (Alt) key", StringComparison.Ordinal));
         Assert.Contains("not whether a Mac starts from them", text, StringComparison.Ordinal);
+        Assert.Equal(installer != Screen.AppleSiliconInstaller, text.Contains("Nobody has tested that with this version yet", StringComparison.Ordinal));
     }
 
     [AvaloniaFact]

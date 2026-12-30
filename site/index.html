@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MacBoot: make a bootable macOS USB installer on Windows</title>
-<meta name="description" content="Free, open-source program for Windows 10 and 11 that turns Apple's InstallAssistant.pkg into a bootable macOS USB drive for Intel Macs and Apple silicon. macOS 11 to 27. No Mac needed. Early test version.">
+<meta name="description" content="Free, open-source program for Windows 10 and 11 that turns Apple's InstallAssistant.pkg into a bootable macOS USB drive for Intel Macs and Apple silicon. macOS 11 to 27. No Mac needed.">
 <link rel="canonical" href="https://hashim1999164.github.io/MacBoot/">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icon.png" type="image/png" sizes="256x256">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MacBoot">
 <meta property="og:title" content="MacBoot: make a bootable macOS USB installer on Windows">
-<meta property="og:description" content="Turns Apple's macOS installer into a bootable USB drive for Intel Macs and Apple silicon. macOS 11 to 27. Free, open source, no Mac needed. Early test version.">
+<meta property="og:description" content="Turns Apple's macOS installer into a bootable USB drive for Intel Macs and Apple silicon. macOS 11 to 27. Free, open source, no Mac needed.">
 <meta property="og:url" content="https://hashim1999164.github.io/MacBoot/">
 <meta property="og:image" content="https://hashim1999164.github.io/MacBoot/images/social-preview.png">
 <meta property="og:image:width" content="1280">
@@ -59,12 +59,12 @@
 </div>
 
 <div class="note">
-  <p><strong>This is an early test version.</strong> It makes complete drives in Windows 11, and every file on them is the same as in Apple's package. But so far that was only tried with virtual USB sticks in a virtual PC, and no Mac has started from one of its drives yet. <a href="#help">You can help to find out.</a></p>
+  <p><strong>It works on real hardware.</strong> A drive with macOS 27, made on an ordinary Windows laptop, started a MacBook Air with an M1 chip and installed macOS on it. The older versions of macOS are made the same way, but nobody has started a Mac from one of those yet. <a href="#help">You can help to find out.</a></p>
 </div>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/window-dark.png">
-  <img class="window" src="images/window-light.png" width="582" height="652" alt="MacBoot's window in Windows 11. A USB drive and the installer for macOS Golden Gate 27.3.1 are chosen. A line says that this version hasn't been tested on a real Mac yet.">
+  <img class="window" src="images/window-light.png" width="582" height="652" alt="MacBoot's window in Windows 11. A USB drive and the installer for macOS Golden Gate 27.3.1 are chosen.">
 </picture>
 
 <h2 id="how">How it works</h2>
@@ -84,12 +84,12 @@
   <tbody>
     <tr><td>Big Sur 11, Monterey 12, Ventura 13</td><td>experimental</td><td>experimental</td><td>16 GB</td></tr>
     <tr><td>Sonoma 14, Sequoia 15, Tahoe 26</td><td>experimental</td><td>experimental</td><td>32 GB</td></tr>
-    <tr><td>Golden Gate 27</td><td>doesn't run there</td><td>experimental</td><td>32 GB</td></tr>
+    <tr><td>Golden Gate 27</td><td>doesn't run there</td><td><strong>supported</strong></td><td>32 GB</td></tr>
     <tr><td>High Sierra 10.13, Mojave 10.14, Catalina 10.15</td><td>not yet</td><td>don't run there</td><td></td></tr>
   </tbody>
 </table>
 </div>
-<p>"Experimental" means that everything is built, but nobody has started a Mac from it yet. Macs with Apple silicon are those with an M1 chip and later. The <a href="https://github.com/Hashim1999164/MacBoot/blob/main/docs/COMPATIBILITY.md">compatibility list</a> has the details and every result on real hardware.</p>
+<p>"Supported" means that a real Mac has started from such a drive. "Experimental" means that everything is built, but nobody has started a Mac from it yet. Macs with Apple silicon are those with an M1 chip and later. The <a href="https://github.com/Hashim1999164/MacBoot/blob/main/docs/COMPATIBILITY.md">compatibility list</a> has the details and every result on real hardware.</p>
 
 <h2 id="safety">How it keeps your disks safe</h2>
 <ul>
@@ -105,21 +105,22 @@
 
 <h2 id="tested">What was tested, and what wasn't</h2>
 <ul>
-  <li><strong>Tested:</strong> complete drives with macOS Golden Gate 27.3.1 and macOS Monterey 12.7.4, made in Windows 11 in a virtual PC. Every file on them is the same as in Apple's package, and Apple's own tools accept the drives.</li>
+  <li><strong>Tested:</strong> macOS 27 from beginning to end: made on an ordinary Windows laptop with a real USB stick, then started and installed on a MacBook Air with an M1 chip.</li>
+  <li><strong>Tested:</strong> complete drives with macOS Golden Gate 27.3.1 and macOS Monterey 12.7.4. Every file on them is the same as in Apple's package, and Apple's own tools accept the drives.</li>
   <li><strong>Tested:</strong> unplugging, swapping, encrypting and write-protecting the drive, and cancelling at bad moments. <a href="https://github.com/Hashim1999164/MacBoot/blob/main/docs/TESTING.md#what-was-tried">The full list.</a></li>
-  <li><strong>Not tested yet:</strong> starting a Mac from the drive, real USB sticks, Windows 10, and PCs that aren't virtual.</li>
+  <li><strong>Not tested yet:</strong> starting an Intel Mac, and starting any Mac with macOS 11 to 26.</li>
 </ul>
 
 <h2 id="questions">Questions</h2>
 
 <h3>Can I really make a macOS installer without a Mac?</h3>
-<p>Yes, that's what MacBoot is for. What's still missing is the proof that a real Mac starts from the result.</p>
+<p>Yes, that's what MacBoot is for. With macOS 27, a real Mac has started from the result and installed macOS.</p>
 
 <h3>Does it work for Macs with an M1 chip or later?</h3>
-<p>It's made for them too, with macOS 11 to 27, but nobody has started one from its drives yet. The same drive also works for Intel Macs, except with macOS 27, which doesn't run on those. MacBoot shows which Macs an installer is for.</p>
+<p>Yes. macOS 27 was installed on a MacBook Air with an M1 chip from one of its drives. macOS 11 to 26 are made for them too, but nobody has tried those yet. The same drive also works for Intel Macs, except with macOS 27, which doesn't run on those. MacBoot shows which Macs an installer is for.</p>
 
 <h3>Can it make a USB installer for macOS 27 Golden Gate?</h3>
-<p>Yes, for Macs with Apple silicon. macOS 27 doesn't run on Intel Macs. You need a USB drive with 32 GB. As with all versions, nobody has started a Mac from such a drive yet.</p>
+<p>Yes, for Macs with Apple silicon. macOS 27 doesn't run on Intel Macs. You need a USB drive with 32 GB. A MacBook Air with an M1 chip has started from such a drive and installed macOS 27.</p>
 
 <h3>What if a new macOS comes out?</h3>
 <p>MacBoot doesn't go by the version, so it should take the new installer as it is. If Apple has changed too much, MacBoot says so before it erases anything.</p>

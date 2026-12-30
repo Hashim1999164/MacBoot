@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.0
+
+**macOS 27 is supported on Macs with Apple silicon.** A drive that MacBoot 0.2.0 made on an ordinary Windows laptop, with a real USB stick, started a MacBook Air with an M1 chip and installed macOS 27 on it.
+
+- MacBoot no longer calls macOS 27 experimental.
+- macOS 11 to 26 stay experimental, and so do all versions on Intel Macs. They're made the same way, but nobody has started a Mac from one yet.
+
 ## 0.2.0
 
 **macOS 27 Golden Gate, and Macs with Apple silicon.** It's still a test version: no Mac has started from one of its drives yet.
