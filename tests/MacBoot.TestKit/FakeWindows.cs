@@ -79,6 +79,9 @@ internal sealed class FakeVolume(string letter, params FakeDisk[] disks)
     /// <summary>The error when somebody reads from it.</summary>
     public int? ReadError { get; set; }
 
+    /// <summary>Whether Windows keeps this volume from being changed. The disk it's on says nothing about that.</summary>
+    public bool WriteProtected { get; set; }
+
     /// <summary>Whether something like BitLocker sits between the volume and the disk. Then the two don't show the same.</summary>
     public bool IsEncrypted { get; set; }
 
@@ -393,6 +396,8 @@ internal sealed class FakeWindows : IDiskApi
                     Put(number, 0, volume.DeviceType);
                     Put(number, 4, volume.Disks.Length > 0 ? volume.Disks[0].Number : 0);
                     return number;
+                case Writable:
+                    return volume.WriteProtected ? throw new Win32Exception(19) : [];
                 case Lock when access == DeviceAccess.ReadWrite:
                     windows.Do($"lock {volume.Letter}");
                     if (volume.BusyFor > 0)

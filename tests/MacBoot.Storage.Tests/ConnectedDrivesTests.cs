@@ -149,6 +149,23 @@ public class ConnectedDrivesTests
         Assert.Equal(DriveVerdict.WriteProtected, Judge(stick));
     }
 
+    [Fact]
+    public void A_drive_with_one_volume_that_may_not_be_changed_is_write_protected()
+    {
+        // Seen on Windows 11 with a company's rule that only drives with BitLocker may be written, and with a partition that's
+        // marked as read-only. The disk says that it can be written, but Windows then refuses some of the writes.
+        var stick = _windows.PlugIn();
+        var volume = new FakeVolume("F:", stick);
+        _windows.Volumes.Add(volume);
+        Assert.Equal(DriveVerdict.Usable, Judge(stick));
+        volume.WriteProtected = true;
+        Assert.Equal(DriveVerdict.WriteProtected, Judge(stick));
+
+        // One that doesn't know the question says nothing against the drive.
+        (volume.WriteProtected, volume.Refusals[0x70024]) = (false, 1);
+        Assert.Equal(DriveVerdict.Usable, Judge(stick));
+    }
+
     [Theory]
     [InlineData(@"C:\Windows")]
     [InlineData(@"C:\Tools\MacBoot.exe")]

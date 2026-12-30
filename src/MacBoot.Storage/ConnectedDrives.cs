@@ -98,9 +98,19 @@ public sealed class ConnectedDrives
         {
             using var disk = _api.Open(path, DeviceAccess.Query);
             var facts = DiskQuestions.Describe(disk, path);
+            if (facts is not { IsUsb: true, IsRemovable: true, Number: { } number })
+            {
+                // Only drives that might be offered are asked what's on them. Asking the others could wake a sleeping hard drive.
+                return facts;
+            }
 
-            // Only drives that might be offered are asked what's on them. Asking the others could wake a sleeping hard drive.
-            return facts is { IsUsb: true, IsRemovable: true, Number: { } number } ? facts with { Volumes = [.. volumes[number].Select(_api.DescribeVolume)] } : facts;
+            // A company can forbid writing to drives without BitLocker, and a partition can be marked as read-only. The disk
+            // doesn't know about that and says that it can be written. Windows would then refuse only some of the writes.
+            return facts with
+            {
+                IsWritable = volumes[number].Any(IsWriteProtected) ? false : facts.IsWritable,
+                Volumes = [.. volumes[number].Select(_api.DescribeVolume)],
+            };
         }
         catch (Win32Exception error)
         {
@@ -140,6 +150,20 @@ public sealed class ConnectedDrives
             Log.Write("A disk or volume didn't answer in time.");
             return withoutAnswer(item.Device);
         })];
+    }
+
+    private bool IsWriteProtected(string volume)
+    {
+        try
+        {
+            using var handle = _api.Open(volume, DeviceAccess.Query);
+            return !DiskQuestions.IsWritable(handle);
+        }
+        catch (Win32Exception error)
+        {
+            Log.Write($"A volume didn't tell whether it can be written: Windows error {error.NativeErrorCode}");
+            return false;
+        }
     }
 
     private IReadOnlyList<uint>? DisksOf(string volume)

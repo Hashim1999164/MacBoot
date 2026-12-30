@@ -127,11 +127,12 @@ internal static class DiskQuestions
     private static STORAGE_DEVICE_NUMBER AskNumber(IDeviceHandle device) =>
         Read<STORAGE_DEVICE_NUMBER>(device.Ask(PInvoke.IOCTL_STORAGE_GET_DEVICE_NUMBER, maxAnswer: Marshal.SizeOf<STORAGE_DEVICE_NUMBER>()));
 
-    private static bool IsWritable(IDeviceHandle disk)
+    /// <summary>Asks a disk or a volume. The answers can differ, because each only knows about what protects itself.</summary>
+    public static bool IsWritable(IDeviceHandle device)
     {
         try
         {
-            disk.Ask(PInvoke.IOCTL_DISK_IS_WRITABLE);
+            device.Ask(PInvoke.IOCTL_DISK_IS_WRITABLE);
             return true;
         }
         catch (Win32Exception error) when (error.NativeErrorCode == WindowsError.WriteProtected)

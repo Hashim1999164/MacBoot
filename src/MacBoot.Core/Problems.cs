@@ -81,7 +81,7 @@ public static class Problems
     public static Problem DriveWriteProtected { get; } = new("drive-write-protected",
         "The USB drive is write-protected.",
         "It may have a small lock switch, or Windows may be set to keep USB drives read-only.",
-        "Slide the switch to unlock the drive, or use another one.");
+        "Slide the switch to unlock the drive, or use another one. On a company PC, ask the people who manage it.");
 
     public static Problem PermissionDenied { get; } = new("permission-denied",
         "Windows didn't allow MacBoot to write to the USB drive.",
