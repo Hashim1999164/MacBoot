@@ -212,7 +212,27 @@ public class ConnectedDrivesTests
         // The installer's place matters too: it could be on this very stick.
         _windows.Files[@"C:\Windows"] = _windows.Volumes[1];
         _windows.Files.Remove(Installer);
-        Assert.Equal(DriveVerdict.Unknown, Judge(stick));
+        Assert.Throws<MacBootException>(() => Judge(stick));
+    }
+
+    [Fact]
+    public void An_installer_that_cannot_be_found_is_not_blamed_on_the_drives()
+    {
+        // Seen on Windows 11: with a file that was gone, MacBoot said to choose another drive. That wouldn't have helped.
+        _windows.Files.Remove(Installer);
+        Assert.Equal("file-unreadable", Assert.Throws<MacBootException>(() => Drives.FindDisksInUse(Installer)).Problem.Code);
+
+        // The same goes for one that's on a server or a disk that doesn't answer.
+        using var end = new ManualResetEventSlim();
+        _windows.Files[Installer] = _windows.Volumes[1];
+        _windows.BeforeVolumeOf = path => (path == Installer ? end : null)?.Wait();
+        var drives = new ConnectedDrives(_windows) { Patience = TimeSpan.FromMilliseconds(100) };
+        Assert.Equal("file-unreadable", Assert.Throws<MacBootException>(() => drives.FindDisksInUse(Installer)).Problem.Code);
+
+        // Without an answer about Windows itself, no drive is safe, whatever is wrong with the installer.
+        _windows.Files.Remove(@"C:\Windows");
+        Assert.Null(drives.FindDisksInUse(Installer));
+        end.Set();
     }
 
     [Fact]

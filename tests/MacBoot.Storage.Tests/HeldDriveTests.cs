@@ -56,7 +56,7 @@ public class HeldDriveTests
         Assert.Equal("drive-not-allowed", Refusal(() => Hold(stick.Identity)));
 
         _windows.Files.Remove(Installer);
-        Assert.Equal("drive-not-allowed", Refusal(() => Hold(stick.Identity)));
+        Assert.Equal("file-unreadable", Refusal(() => Hold(stick.Identity)));
         Assert.Empty(_windows.History);
     }
 

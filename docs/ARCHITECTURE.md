@@ -44,7 +44,7 @@ Nothing is unpacked to the PC's disk. Files go from the package to the drive in 
 There are several independent layers, because this is the mistake that must not happen:
 
 1. **`DriveSafety.Judge`** in Core is the only place that says yes or no. It needs every fact about a drive. One missing fact is a no.
-2. **`ConnectedDrives`** collects the facts and finds the disks that Windows starts from, that Windows and MacBoot run from, and that hold the installer. If that isn't certain, no drive is offered at all.
+2. **`ConnectedDrives`** collects the facts and finds the disks that Windows starts from, that Windows and MacBoot run from, and that hold the installer. If that isn't certain, no drive is offered at all. When it's the installer that can't be found, MacBoot says so and doesn't blame the drives.
 3. **`HeldDrive`** keeps a drive from being swapped unnoticed. MacBoot takes hold of the drive before it asks the user to confirm it, and the question shows what was read after that. Windows drops the hold when the drive is unplugged, so another drive in the same port is noticed, even one with the same name, size and serial number.
 4. `HeldDrive` is also the only way to open a disk for writing. It looks the drive up again, judges it again, and compares its device path, serial number, model and size again, the last time through the very handle it's going to write with.
 5. **The card in a card reader** can be swapped while the hold lasts, because path, name and serial number belong to the reader. But the reader reports it, and Windows counts these reports. MacBoot compares the count before every single write. A loose connection raises the count too. Then MacBoot stops without need, which does no harm.

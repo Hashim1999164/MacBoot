@@ -126,6 +126,9 @@ internal sealed class FakeWindows : IDiskApi
     /// <summary>Which volume a file is on. Null is the network, and a missing file is an error.</summary>
     public Dictionary<string, FakeVolume?> Files { get; } = [];
 
+    /// <summary>Called with the path before Windows says where a file is. Lets a test make that take a long time.</summary>
+    public Action<string>? BeforeVolumeOf { get; set; }
+
     /// <summary>Everything that was opened for writing, locked, written or closed, in order.</summary>
     public IReadOnlyList<string> History => _history;
 
@@ -161,7 +164,11 @@ internal sealed class FakeWindows : IDiskApi
         return new DriveVolume(name, volume.Letter.Length > 0 ? volume.Letter : null, volume.Label, volume.Format);
     }
 
-    public string? VolumeOf(string path) => Files.TryGetValue(path, out var volume) ? volume?.Name : throw new Win32Exception(2);
+    public string? VolumeOf(string path)
+    {
+        BeforeVolumeOf?.Invoke(path);
+        return Files.TryGetValue(path, out var volume) ? volume?.Name : throw new Win32Exception(2);
+    }
 
     public IReadOnlyList<string> PathsInUse() => [@"C:\Windows", @"C:\Tools\MacBoot.exe"];
 

@@ -42,12 +42,13 @@ public sealed class ConnectedDrives
     /// The disks that must never be erased: the one this PC started from, the ones Windows and MacBoot run from, and the
     /// one that holds the chosen installer. Null when any of these can't be found out, and then no drive is safe.
     /// </summary>
+    /// <exception cref="MacBootException">The installer itself can't be found. That's not the drives' fault.</exception>
     public IReadOnlySet<uint>? FindDisksInUse(string? installer)
     {
         try
         {
             var paths = _api.PathsInUse().Concat(installer is null ? [] : [installer]);
-            var volumes = AskAll(paths, _api.VolumeOf, _ => throw new Win32Exception(WindowsError.Timeout)).OfType<string>().Append(_api.StartupVolume()).Distinct();
+            var volumes = AskAll(paths, VolumeOf, path => throw NotFound(path, new Win32Exception(WindowsError.Timeout))).OfType<string>().Append(_api.StartupVolume()).Distinct();
             return AskAll(volumes, DisksOf, _ => null).SelectMany(disks => disks is { Count: > 0 } ? disks : throw new Win32Exception(WindowsError.NotSupported)).ToHashSet();
         }
         catch (Win32Exception error)
@@ -55,6 +56,20 @@ public sealed class ConnectedDrives
             Log.Write($"The disks that Windows uses couldn't be found: Windows error {error.NativeErrorCode}");
             return null;
         }
+
+        string? VolumeOf(string path)
+        {
+            try
+            {
+                return _api.VolumeOf(path);
+            }
+            catch (Win32Exception error)
+            {
+                throw NotFound(path, error);
+            }
+        }
+
+        Exception NotFound(string path, Win32Exception error) => path == installer ? new MacBootException(Problems.FileUnreadable, error) : error;
     }
 
     /// <summary>
