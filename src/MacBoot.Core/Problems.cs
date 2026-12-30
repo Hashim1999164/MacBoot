@@ -70,8 +70,8 @@ public static class Problems
 
     public static Problem DriveBlocked { get; } = new("drive-blocked",
         "Windows stopped MacBoot from writing to the USB drive.",
-        "Security software, or another program, may be protecting the drive.",
-        "Allow MacBoot in your security software and close other programs, then try again.");
+        "Security software, another program, or a rule set by your company may be protecting the drive.",
+        "Allow MacBoot in your security software and close other programs, then try again. On a company PC, ask the people who manage it.");
 
     public static Problem DriveWriteProtected { get; } = new("drive-write-protected",
         "The USB drive is write-protected.",

@@ -73,6 +73,9 @@ internal sealed class FakeVolume(string letter, params FakeDisk[] disks)
     /// <summary>The error when somebody only wants to ask it something.</summary>
     public int? OpenError { get; set; }
 
+    /// <summary>The error when somebody wants to write to it. Windows 11 says 5 when a policy forbids writing to USB drives.</summary>
+    public int? WriteError { get; set; }
+
     /// <summary>Called before each answer. Tests use it to keep others waiting.</summary>
     public Action? BeforeAnswer { get; set; }
 
@@ -163,7 +166,7 @@ internal sealed class FakeWindows : IDiskApi
                 throw new Win32Exception(5);
             }
 
-            if (volume.OpenError is { } error && access == DeviceAccess.Query)
+            if ((access == DeviceAccess.Query ? volume.OpenError : volume.WriteError) is { } error)
             {
                 throw new Win32Exception(error);
             }

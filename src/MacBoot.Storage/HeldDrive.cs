@@ -164,7 +164,9 @@ public sealed class HeldDrive : IDisposable
 
     private IDeviceHandle Lock(string volume, CancellationToken cancel)
     {
-        var handle = Patiently(() => _api.Open(volume, DeviceAccess.ReadWrite), Problems.DriveBusy, cancel);
+        // Open files don't get in the way here, only of the lock below. What does is another program's lock, or a company's
+        // rule against writing to USB drives. Windows 11 says "access denied" to both.
+        var handle = Patiently(() => _api.Open(volume, DeviceAccess.ReadWrite), Problems.DriveBlocked, cancel);
         try
         {
             // The lock fails while anything on the volume is open, and it's never forced. That also protects drives in

@@ -207,6 +207,20 @@ public class HeldDriveTests
         Assert.Equal("close disk 2", _windows.History[^1]);
     }
 
+    [Theory]
+    [InlineData(5)]
+    [InlineData(32)]
+    public void A_drive_that_nobody_may_write_to_is_not_called_busy(int error)
+    {
+        // Open files don't keep anybody from opening a volume, only from locking it. So searching for them wouldn't help.
+        var stick = _windows.PlugIn();
+        _windows.Volumes.Single(volume => volume.Letter == "E:").WriteError = error;
+        using var hold = Hold(stick.Identity);
+        Assert.Equal("drive-blocked", Refusal(() => hold.OpenForErasing(default)));
+        Assert.Empty(stick.Contents.Writes);
+        Assert.Equal("close disk 2", _windows.History[^1]);
+    }
+
     [Fact]
     public void A_program_that_lets_go_after_a_moment_is_waited_for()
     {
