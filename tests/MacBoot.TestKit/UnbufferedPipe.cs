@@ -1,4 +1,4 @@
-namespace MacBoot.Installer.Tests;
+namespace MacBoot.TestKit;
 
 /// <summary>
 /// Both ends of a one-way pipe without a buffer. MacBoot's pipe on Windows is one, so whoever writes waits until the other side

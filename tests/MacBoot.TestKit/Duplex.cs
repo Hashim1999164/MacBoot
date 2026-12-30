@@ -1,6 +1,6 @@
 using System.IO.Pipes;
 
-namespace MacBoot.Installer.Tests;
+namespace MacBoot.TestKit;
 
 /// <summary>One end of a two-way connection, made of two one-way pipes.</summary>
 internal sealed class Duplex(Stream input, Stream output) : Stream
