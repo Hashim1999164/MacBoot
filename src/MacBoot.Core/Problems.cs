@@ -50,7 +50,7 @@ public static class Problems
 
     public static Problem DriveGone { get; } = new("drive-gone",
         "The USB drive was disconnected.",
-        "It may have been unplugged, or its connection may be loose.",
+        "It may have been unplugged, its connection may be loose, or the PC may have gone to sleep.",
         "Plug it back in, choose it again, and leave it connected until MacBoot has finished.");
 
     public static Problem DriveChanged { get; } = new("drive-changed",
