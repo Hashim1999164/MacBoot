@@ -119,6 +119,11 @@ public sealed class ConnectedDrives
                 return facts;
             }
 
+            foreach (var volume in volumes[number])
+            {
+                MakeWindowsLook(volume);
+            }
+
             // A company can forbid writing to drives without BitLocker, and a partition can be marked as read-only. The disk
             // doesn't know about that and says that it can be written. Windows would then refuse only some of the writes.
             return facts with
@@ -131,6 +136,26 @@ public sealed class ConnectedDrives
         {
             Log.Write($"A disk couldn't be opened: Windows error {error.NativeErrorCode}");
             return new DriveFacts(path);
+        }
+    }
+
+    /// <summary>
+    /// When a card in a reader is swapped within about a second, Windows 11 doesn't notice, and goes on giving the name of the
+    /// card before. Reading from the volume makes it look. That fails once, with error 34 for "wrong disk", and then the name
+    /// is right. Without administrator rights, only the account on the PC's own screen may do this, so the process that
+    /// writes compares the names once more.
+    /// </summary>
+    private void MakeWindowsLook(string volume)
+    {
+        try
+        {
+            // This many bytes are whole sectors on every drive that MacBoot accepts.
+            using var handle = _api.Open(volume, DeviceAccess.Read);
+            handle.Read(0, new byte[4096]);
+        }
+        catch (Win32Exception error)
+        {
+            Log.Write($"The start of a volume couldn't be read: Windows error {error.NativeErrorCode}");
         }
     }
 

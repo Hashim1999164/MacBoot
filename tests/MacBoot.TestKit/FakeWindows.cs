@@ -64,6 +64,15 @@ internal sealed class FakeVolume(string letter, params FakeDisk[] disks)
 
     public string? Format { get; set; } = "FAT32";
 
+    /// <summary>
+    /// The card that was in the reader before this one, when Windows hasn't noticed the swap. It goes on giving that one's
+    /// name and format until somebody reads from the volume or takes it out of use, as Windows 11 does.
+    /// </summary>
+    public (string? Label, string? Format)? Remembered { get; set; }
+
+    /// <summary>Whether this account may read from it. On Windows 11, the one on the PC's own screen may, and administrators.</summary>
+    public bool MayBeRead { get; set; } = true;
+
     /// <summary>How many more times locking fails because something on the volume is open.</summary>
     public int BusyFor { get; set; }
 
@@ -161,7 +170,8 @@ internal sealed class FakeWindows : IDiskApi
     public DriveVolume DescribeVolume(string name)
     {
         var volume = Volumes.Single(volume => volume.Name == name);
-        return new DriveVolume(name, volume.Letter.Length > 0 ? volume.Letter : null, volume.Label, volume.Format);
+        var (label, format) = volume.Remembered ?? (volume.Label, volume.Format);
+        return new DriveVolume(name, volume.Letter.Length > 0 ? volume.Letter : null, label, format);
     }
 
     public string? VolumeOf(string path)
@@ -183,7 +193,7 @@ internal sealed class FakeWindows : IDiskApi
                 throw new Win32Exception(5);
             }
 
-            if ((access == DeviceAccess.Query ? volume.OpenError : volume.WriteError) is { } error)
+            if (access switch { DeviceAccess.Query => volume.OpenError, DeviceAccess.Read => volume.MayBeRead ? null : 5, _ => volume.WriteError } is { } error)
             {
                 throw new Win32Exception(error);
             }
@@ -417,6 +427,7 @@ internal sealed class FakeWindows : IDiskApi
                     return [];
                 case Dismount when access == DeviceAccess.ReadWrite && volume.LockedBy == this:
                     windows.Do($"dismount {volume.Letter}");
+                    volume.Remembered = null;
                     return [];
                 default:
                     throw new Win32Exception(1);
@@ -428,6 +439,13 @@ internal sealed class FakeWindows : IDiskApi
             if ((access == DeviceAccess.Query ? 5 : volume.ReadError) is { } error)
             {
                 throw new Win32Exception(error);
+            }
+
+            if (volume.Remembered is not null)
+            {
+                // "The wrong disk is in the drive." Windows says so once, and then it knows what's there.
+                volume.Remembered = null;
+                throw new Win32Exception(34);
             }
 
             volume.Disks[0].Contents.ReadExactly(VolumeStart + offset, buffer);

@@ -27,6 +27,20 @@ public class ConnectedDrivesTests
         Assert.Equal(DriveVerdict.Usable, Judge(stick));
     }
 
+    [Theory]
+    [InlineData(true, "PHOTOS (FAT32)")]
+    [InlineData(false, "EMPTY (exFAT)")]
+    public void A_card_that_was_swapped_too_quickly_for_Windows_shows_its_own_name_if_it_may_be_read(bool mayBeRead, string names)
+    {
+        // Without administrator rights, only the account on the PC's own screen may read from it. For others, there's still
+        // HeldDrive.RequireVolumes in the process that writes.
+        var reader = _windows.PlugIn();
+        var volume = _windows.Volumes.Single(volume => volume.Letter == "E:");
+        (volume.Remembered, volume.MayBeRead) = (("EMPTY", "exFAT"), mayBeRead);
+        Assert.Equal(names, Drives.Scan().Single(drive => drive.DevicePath == reader.Path).VolumeNames);
+        Assert.Equal(DriveVerdict.Usable, Judge(reader));
+    }
+
     [Fact]
     public void Finding_drives_never_opens_one_for_writing()
     {

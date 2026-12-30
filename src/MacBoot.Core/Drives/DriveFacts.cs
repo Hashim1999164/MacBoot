@@ -42,6 +42,12 @@ public sealed record DriveFacts(string DevicePath)
 
     public IReadOnlyList<DriveVolume>? Volumes { get; init; }
 
+    /// <summary>
+    /// For example "PHOTOS (FAT32)", in an order that doesn't depend on Windows. For comparing what the user was shown with
+    /// what's there later. Letters aren't part of it, because Windows can give a volume another one at any time.
+    /// </summary>
+    public string VolumeNames => string.Join(", ", (Volumes ?? []).Select(volume => $"{volume.Label} ({volume.FileSystem})").Order(StringComparer.Ordinal));
+
     /// <summary>For example "SanDisk Ultra USB 3.0".</summary>
     public string Model => string.Join(' ', new[] { Vendor, Product }.Where(part => !string.IsNullOrWhiteSpace(part)).Select(part => part!.Trim()));
 

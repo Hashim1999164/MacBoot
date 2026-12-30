@@ -8,6 +8,9 @@ internal enum DeviceAccess
     /// <summary>Only asking questions. Needs no administrator rights, and can't read or change what's stored.</summary>
     Query,
 
+    /// <summary>Only reading raw contents. With a volume on a removable drive, the account on the PC's own screen may do that.</summary>
+    Read,
+
     /// <summary>Reading and writing raw contents. Windows requires sharing when a volume is opened this way.</summary>
     ReadWrite,
 

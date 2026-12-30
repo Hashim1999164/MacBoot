@@ -93,4 +93,14 @@ public class DriveSafetyTests
     [InlineData("", "", "")]
     public void The_model_is_made_of_whatever_the_drive_says(string vendor, string product, string model) =>
         Assert.Equal(model, (Good with { Vendor = vendor, Product = product }).Model);
+
+    [Fact]
+    public void Only_names_and_formats_tell_whether_the_volumes_are_still_the_same()
+    {
+        DriveVolume photos = new("1", "E:", "PHOTOS", "FAT32"), backup = new("2", "F:", "Backup", "NTFS"), unknown = new("3", null, null, null);
+        Assert.Equal(" (), Backup (NTFS), PHOTOS (FAT32)", (Good with { Volumes = [photos, unknown, backup] }).VolumeNames);
+        Assert.Equal(" (), Backup (NTFS), PHOTOS (FAT32)", (Good with { Volumes = [backup with { Letter = "G:" }, photos with { Id = "4" }, unknown] }).VolumeNames);
+        IReadOnlyList<DriveVolume>?[] others = [null, [], [unknown], [backup], [photos, photos], [photos with { Label = "photos" }], [photos with { FileSystem = "exFAT" }]];
+        Assert.All(others, volumes => Assert.NotEqual("PHOTOS (FAT32)", (Good with { Volumes = volumes }).VolumeNames));
+    }
 }

@@ -189,12 +189,45 @@ public class InstallerJobTests
     }
 
     [Fact]
+    public async Task A_card_is_not_erased_when_the_user_was_shown_the_name_of_the_one_before()
+    {
+        // Seen on Windows 11: it doesn't notice when a card is swapped within a second. If the window can't make it look
+        // again, the user confirms "EMPTY", but the card with the photos is in the reader.
+        var reader = _windows.PlugIn(size: StickSize);
+        var volume = _windows.Volumes.Single(volume => volume.Letter == "E:");
+        (volume.Remembered, volume.MayBeRead) = (("EMPTY", "exFAT"), false);
+        using (var drive = new ConnectedDrives(_windows).Hold(reader.Identity, Installer))
+        {
+            Assert.Equal("EMPTY (exFAT)", drive.Facts.VolumeNames);
+            Assert.Equal("drive-changed", await CreateAsync(drive));
+            Assert.Empty(reader.Contents.Writes);
+        }
+
+        // Once the user chooses it again, the right name is there.
+        using var again = new ConnectedDrives(_windows).Hold(reader.Identity, Installer);
+        Assert.Equal("PHOTOS (FAT32)", again.Facts.VolumeNames);
+        Assert.Null(await CreateAsync(again));
+        Assert.NotEmpty(reader.Contents.Writes);
+    }
+
+    [Fact]
+    public void A_drive_whose_volumes_change_while_the_installer_is_checked_is_not_erased()
+    {
+        var stick = _windows.PlugIn(size: StickSize);
+        var progress = new Recorder(_ => _windows.Volumes.Single(volume => volume.Letter == "E:").Label = "NEW PHOTOS");
+        var error = Assert.Throws<MacBootException>(() => Run(new SyntheticInstaller(wrapped: true).Build(), stick, progress, default));
+        Assert.Equal("drive-changed", error.Problem.Code);
+        Assert.NotEmpty(progress.Reports);
+        Assert.Empty(stick.Contents.Writes);
+    }
+
+    [Fact]
     public void Nothing_is_done_to_the_drive_unless_the_window_agrees()
     {
         var stick = _windows.PlugIn(size: StickSize);
         var progress = new Recorder();
         Assert.Throws<OperationCanceledException>(() => new InstallerJob(new ConnectedDrives(_windows), _ => SyntheticInstaller.Open(new SyntheticInstaller(wrapped: true).Build()))
-            .Run(new InstallerRequest(Installer, stick.Identity), () => throw new OperationCanceledException(), progress, default));
+            .Run(Confirmed(stick), () => throw new OperationCanceledException(), progress, default));
         Assert.Empty(progress.Reports);
         Assert.Empty(_windows.History);
     }
@@ -229,7 +262,7 @@ public class InstallerJobTests
         {
             try
             {
-                await WorkerClient.FollowAsync(window, new InstallerRequest(Installer, drive.Identity), drive.RequireSame, null, default).WaitAsync(TimeSpan.FromSeconds(30));
+                await WorkerClient.FollowAsync(window, new InstallerRequest(Installer, drive.Identity, drive.Facts.VolumeNames), drive.RequireSame, null, default).WaitAsync(TimeSpan.FromSeconds(30));
             }
             catch (MacBootException error)
             {
@@ -242,7 +275,11 @@ public class InstallerJobTests
     }
 
     private void Run(byte[] package, FakeDisk stick, IProgress<BuildProgress>? progress, CancellationToken cancel) =>
-        Job(package).Run(new InstallerRequest(Installer, stick.Identity), () => { }, progress, cancel);
+        Job(package).Run(Confirmed(stick), () => { }, progress, cancel);
+
+    /// <summary>The request of a user who has seen what Windows says about the stick now.</summary>
+    private InstallerRequest Confirmed(FakeDisk stick) =>
+        new(Installer, stick.Identity, new ConnectedDrives(_windows).Scan().Single(drive => drive.DevicePath == stick.Path).VolumeNames);
 
     private InstallerJob Job(byte[] package) => new(new ConnectedDrives(_windows), path => path == Installer ? SyntheticInstaller.Open(package) : throw new FileNotFoundException());
 

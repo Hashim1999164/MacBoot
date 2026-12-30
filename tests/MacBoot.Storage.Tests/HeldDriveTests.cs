@@ -183,6 +183,22 @@ public class HeldDriveTests
     }
 
     [Fact]
+    public void A_card_shows_its_own_name_once_the_drive_was_opened_and_closed()
+    {
+        // The swap came before MacBoot took hold of the reader, and it was too quick for Windows. The count can't tell then.
+        var reader = _windows.PlugIn();
+        var volume = _windows.Volumes.Single(volume => volume.Letter == "E:");
+        (volume.Remembered, volume.MayBeRead) = (("EMPTY", "exFAT"), false);
+        using var hold = Hold(reader.Identity);
+        Assert.Equal("EMPTY (exFAT)", hold.Facts.VolumeNames);
+        hold.RequireVolumes("EMPTY (exFAT)");
+        hold.OpenForErasing(default).Dispose();
+        Assert.Equal("drive-changed", Refusal(() => hold.RequireVolumes("EMPTY (exFAT)")));
+        hold.RequireVolumes("PHOTOS (FAT32)");
+        Assert.Empty(reader.Contents.Writes);
+    }
+
+    [Fact]
     public void A_card_swapped_while_the_first_one_is_written_stays_as_it_is()
     {
         var reader = _windows.PlugIn();

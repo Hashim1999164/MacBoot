@@ -7,9 +7,12 @@ using MacBoot.Core.Drives;
 namespace MacBoot.Installer;
 
 /// <summary>What the user confirmed: this installer, on this drive.</summary>
-public sealed record InstallerRequest(string Installer, DriveIdentity Drive)
+/// <param name="Installer">The full path of the package.</param>
+/// <param name="Drive">The drive that will be erased.</param>
+/// <param name="VolumeNames">The <see cref="DriveFacts.VolumeNames"/> that the user was shown before they agreed.</param>
+public sealed record InstallerRequest(string Installer, DriveIdentity Drive, string VolumeNames)
 {
-    /// <summary>More than the longest path Windows allows, with every character written as "\uXXXX".</summary>
+    /// <summary>More than the longest path Windows allows and the names of 128 volumes, with every character written as "\uXXXX".</summary>
     internal const int MaxLength = 256 * 1024;
 
     /// <summary>Sends the length first, so that the worker knows where the request ends and the window's answers begin.</summary>
@@ -37,7 +40,11 @@ public sealed record InstallerRequest(string Installer, DriveIdentity Drive)
 
         // JSON can leave out any part of this, whatever the types promise.
         return JsonSerializer.Deserialize(request, WorkerJson.Default.InstallerRequest) is
-            { Installer: { Length: > 0 } installer, Drive: { DevicePath.Length: > 0, Serial: not null, Model: not null, Size: > 0 } } complete && Path.IsPathFullyQualified(installer)
+            {
+                Installer: { Length: > 0 } installer,
+                Drive: { DevicePath.Length: > 0, Serial: not null, Model: not null, Size: > 0 },
+                VolumeNames: not null,
+            } complete && Path.IsPathFullyQualified(installer)
             ? complete
             : throw new InvalidDataException("The request is incomplete.");
     }

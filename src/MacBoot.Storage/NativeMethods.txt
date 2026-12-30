@@ -16,6 +16,7 @@ FindNextVolume
 FindVolumeClose
 GetVolumePathNamesForVolumeName
 GetVolumeInformation
+GetVolumeInformationByHandleW
 GetFinalPathNameByHandle
 GUID_DEVINTERFACE_DISK
 GUID_DEVINTERFACE_VOLUME

@@ -79,7 +79,7 @@ internal sealed unsafe class Win32DiskApi : IDiskApi
         var root = volume + '\\';
         Span<char> label = stackalloc char[MaxPath + 1];
         Span<char> format = stackalloc char[MaxPath + 1];
-        return PInvoke.GetVolumeInformation(root, label, format)
+        return PInvoke.GetVolumeInformation(root, label, format) || AskOpened(volume, label, format)
             ? new DriveVolume(volume, LetterOf(root), Text(label), Text(format))
             : new DriveVolume(volume, LetterOf(root), null, null);
     }
@@ -102,12 +102,17 @@ internal sealed unsafe class Win32DiskApi : IDiskApi
 
     public IDeviceHandle Open(string path, DeviceAccess access)
     {
-        var rights = access == DeviceAccess.Query ? 0 : (uint)(GENERIC_ACCESS_RIGHTS.GENERIC_READ | GENERIC_ACCESS_RIGHTS.GENERIC_WRITE);
+        var rights = access switch
+        {
+            DeviceAccess.Query => default,
+            DeviceAccess.Read => GENERIC_ACCESS_RIGHTS.GENERIC_READ,
+            _ => GENERIC_ACCESS_RIGHTS.GENERIC_READ | GENERIC_ACCESS_RIGHTS.GENERIC_WRITE,
+        };
         var sharing = access == DeviceAccess.ReadWriteAlone ? FILE_SHARE_MODE.FILE_SHARE_READ : FILE_SHARE_MODE.FILE_SHARE_READ | FILE_SHARE_MODE.FILE_SHARE_WRITE;
 
         // Unbuffered, so that reading back really asks the drive and not Windows's memory.
         var flags = access == DeviceAccess.Query ? default : FILE_FLAGS_AND_ATTRIBUTES.FILE_FLAG_NO_BUFFERING;
-        var handle = PInvoke.CreateFile(path, rights, sharing, null, FILE_CREATION_DISPOSITION.OPEN_EXISTING, flags, null);
+        var handle = PInvoke.CreateFile(path, (uint)rights, sharing, null, FILE_CREATION_DISPOSITION.OPEN_EXISTING, flags, null);
         if (handle.IsInvalid)
         {
             var error = LastError();
@@ -144,6 +149,24 @@ internal sealed unsafe class Win32DiskApi : IDiskApi
     }
 
     internal static Win32Exception LastError() => new(Marshal.GetLastPInvokeError());
+
+    /// <summary>
+    /// NTFS can close the top folder of a drive to this account, and then Windows doesn't give the name either. The open
+    /// volume still does, as tried on Windows 11. Microsoft's page about this function only speaks of files, but the one about
+    /// NtQueryVolumeInformationFile, which answers the same question in the kernel, names volumes, too. Source:
+    /// https://learn.microsoft.com/windows-hardware/drivers/ddi/ntifs/nf-ntifs-ntqueryvolumeinformationfile
+    /// </summary>
+    private static bool AskOpened(string volume, Span<char> label, Span<char> format)
+    {
+        if (Marshal.GetLastPInvokeError() != WindowsError.AccessDenied)
+        {
+            return false;
+        }
+
+        using var opened = PInvoke.CreateFile(volume, (uint)GENERIC_ACCESS_RIGHTS.GENERIC_READ, FILE_SHARE_MODE.FILE_SHARE_READ | FILE_SHARE_MODE.FILE_SHARE_WRITE,
+            null, FILE_CREATION_DISPOSITION.OPEN_EXISTING, default, null);
+        return !opened.IsInvalid && PInvoke.GetVolumeInformationByHandle(opened, label, format);
+    }
 
     private static string? LetterOf(string root)
     {

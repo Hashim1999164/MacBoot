@@ -65,6 +65,19 @@ public sealed class HeldDrive : IDisposable
     }
 
     /// <summary>
+    /// Fails unless the drive holds what the user was shown, given as <see cref="DriveFacts.VolumeNames"/>. This can only be
+    /// relied on once the drive has been opened for erasing and closed again. When a card is swapped within about a second,
+    /// Windows 11 goes on giving the name of the card before, until something makes it look at the volume again.
+    /// </summary>
+    public void RequireVolumes(string names)
+    {
+        if (Find().VolumeNames != names)
+        {
+            throw new MacBootException(Problems.DriveChanged);
+        }
+    }
+
+    /// <summary>
     /// Opens the drive for writing and keeps every other program off it. The user must have confirmed it. Nothing has been
     /// written when this returns or fails. After it returns, writing erases the drive.
     /// </summary>

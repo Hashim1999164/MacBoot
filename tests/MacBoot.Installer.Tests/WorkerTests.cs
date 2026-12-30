@@ -13,7 +13,7 @@ namespace MacBoot.Installer.Tests;
 /// <summary>The conversation between the window and the process with administrator rights, over real pipes.</summary>
 public sealed class WorkerTests : IDisposable
 {
-    private static readonly InstallerRequest Request = new(Path.GetFullPath("InstallAssistant.pkg"), new DriveIdentity("device", "serial", "model", 1));
+    private static readonly InstallerRequest Request = new(Path.GetFullPath("InstallAssistant.pkg"), new DriveIdentity("device", "serial", "model", 1), "PHOTOS (FAT32)");
     private readonly Duplex _window;
     private readonly Duplex _worker;
 
@@ -226,7 +226,7 @@ public sealed class WorkerTests : IDisposable
     [Fact]
     public async Task The_request_arrives_unchanged_however_long_the_path_is()
     {
-        var request = new InstallerRequest(Path.GetFullPath("Installer für \"macOS\"\n& mehr, 安装器 " + new string('器', 30_000)), new DriveIdentity(@"\\?\usbstor#disk&ven_x#1&0#{53f5}", "4C\\5 3\"", "Söme Drive", 62_026_416_128));
+        var request = new InstallerRequest(Path.GetFullPath("Installer für \"macOS\"\n& mehr, 安装器 " + new string('器', 30_000)), new DriveIdentity(@"\\?\usbstor#disk&ven_x#1&0#{53f5}", "4C\\5 3\"", "Söme Drive", 62_026_416_128), "Fötos \"1\" (NTFS),  ()");
         InstallerRequest? received = null;
         var serving = Task.Run(() => Worker.Serve(_worker, (what, _, _, _) => received = what));
         await WorkerClient.FollowAsync(_window, request, Agree, null, default).WaitAsync(TimeSpan.FromSeconds(20));
@@ -254,12 +254,13 @@ public sealed class WorkerTests : IDisposable
     [InlineData("{}")]
     [InlineData("null")]
     [InlineData("[]")]
-    [InlineData("{\"Installer\":\"/a.pkg\"}")]
-    [InlineData("{\"Installer\":\"relative.pkg\",\"Drive\":{\"DevicePath\":\"x\",\"Serial\":\"\",\"Model\":\"\",\"Size\":1}}")]
-    [InlineData("{\"Installer\":\"/a.pkg\",\"Drive\":{\"DevicePath\":\"\",\"Serial\":\"\",\"Model\":\"\",\"Size\":1}}")]
-    [InlineData("{\"Installer\":\"/a.pkg\",\"Drive\":{\"DevicePath\":\"x\",\"Model\":\"\",\"Size\":1}}")]
-    [InlineData("{\"Installer\":\"/a.pkg\",\"Drive\":{\"DevicePath\":\"x\",\"Serial\":\"\",\"Model\":\"\",\"Size\":0}}")]
-    [InlineData("{\"Installer\":\"/a.pkg\",\"Drive\":{\"DevicePath\":\"x\",\"Serial\":\"\",\"Model\":\"\",\"Size\":\"1\"}}")]
+    [InlineData("{\"Installer\":\"/a.pkg\",\"VolumeNames\":\"\"}")]
+    [InlineData("{\"Installer\":\"relative.pkg\",\"Drive\":{\"DevicePath\":\"x\",\"Serial\":\"\",\"Model\":\"\",\"Size\":1},\"VolumeNames\":\"\"}")]
+    [InlineData("{\"Installer\":\"/a.pkg\",\"Drive\":{\"DevicePath\":\"\",\"Serial\":\"\",\"Model\":\"\",\"Size\":1},\"VolumeNames\":\"\"}")]
+    [InlineData("{\"Installer\":\"/a.pkg\",\"Drive\":{\"DevicePath\":\"x\",\"Model\":\"\",\"Size\":1},\"VolumeNames\":\"\"}")]
+    [InlineData("{\"Installer\":\"/a.pkg\",\"Drive\":{\"DevicePath\":\"x\",\"Serial\":\"\",\"Model\":\"\",\"Size\":0},\"VolumeNames\":\"\"}")]
+    [InlineData("{\"Installer\":\"/a.pkg\",\"Drive\":{\"DevicePath\":\"x\",\"Serial\":\"\",\"Model\":\"\",\"Size\":\"1\"},\"VolumeNames\":\"\"}")]
+    [InlineData("{\"Installer\":\"/a.pkg\",\"Drive\":{\"DevicePath\":\"x\",\"Serial\":\"\",\"Model\":\"\",\"Size\":1}}")]
     public async Task An_incomplete_request_is_refused_before_the_job_starts(string request)
     {
         _window.Write([(byte)request.Length, 0, 0, 0, .. Encoding.UTF8.GetBytes(request)]);

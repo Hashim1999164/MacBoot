@@ -48,7 +48,8 @@ There are several independent layers, because this is the mistake that must not 
 3. **`HeldDrive`** keeps a drive from being swapped unnoticed. MacBoot takes hold of the drive before it asks the user to confirm it, and the question shows what was read after that. Windows drops the hold when the drive is unplugged, so another drive in the same port is noticed, even one with the same name, size and serial number.
 4. `HeldDrive` is also the only way to open a disk for writing. It looks the drive up again, judges it again, and compares its device path, serial number, model and size again, the last time through the very handle it's going to write with.
 5. **The card in a card reader** can be swapped while the hold lasts, because path, name and serial number belong to the reader. But the reader reports it, and Windows counts these reports. MacBoot compares the count before every single write. A loose connection raises the count too. Then MacBoot stops without need, which does no harm.
-6. **Locks:** every volume on the drive is locked first. Windows refuses the lock while any file on it is open, and MacBoot never forces it. If any volume of the PC doesn't say which disk it's on, nothing is erased, because it could be on this one. Only DVD drives and volumes that other programs make up, like RAM disks, are known not to be.
+6. **The name of the card** can be the wrong one. When a card was swapped within about a second, Windows 11 went on giving the name and format of the card before, and the count can't tell if that happened before MacBoot took hold of the drive. Windows notices as soon as somebody reads from the volume, so MacBoot reads the first sector before it asks for the name. Without administrator rights, only the account on the PC's own screen may do that. So the request also says which names the user was shown, and the process that writes compares them with the ones on the drive: once after it has locked the drive for the first time, and once more right before it erases anything.
+7. **Locks:** every volume on the drive is locked first. Windows refuses the lock while any file on it is open, and MacBoot never forces it. If any volume of the PC doesn't say which disk it's on, nothing is erased, because it could be on this one. Only DVD drives and volumes that other programs make up, like RAM disks, are known not to be.
 
 ## The process with administrator rights
 
@@ -60,7 +61,8 @@ window                                            worker (administrator)
   |                                                   |
   | start again as administrator, with a pipe's name  |
   |-------------------------------------------------->|
-  | the request: installer, identity of the drive     |
+  | the request: installer, identity of the drive,    |
+  | names of its volumes                              |
   |-------------------------------------------------->|
   |                                                   | checks both again, holds the drive too
   |<--------------------------------------------------|

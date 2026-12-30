@@ -47,11 +47,14 @@ public sealed class InstallerJob
         askWindow();
 
         // Checking the installer takes minutes. Whatever keeps the drive from being erased should show before that. Nothing
-        // is written here, and then the drive is let go again.
+        // is written here, and then the drive is let go again. That makes Windows look at what's on it, so a card that was
+        // swapped too quickly for Windows shows its own name now, and not that of the card the user confirmed.
         drive.OpenForErasing(cancel).Dispose();
+        drive.RequireVolumes(request.VolumeNames);
         builder.Prepare(cancel);
 
         // Opening it once more checks everything about the drive again, right before the first write.
+        drive.RequireVolumes(request.VolumeNames);
         using var device = drive.OpenForErasing(cancel);
         builder.Write(device, cancel);
         builder.Verify(device, cancel);

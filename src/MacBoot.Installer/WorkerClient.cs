@@ -27,7 +27,7 @@ public static class WorkerClient
     {
         var path = await Task.Run(() => WindowsPath.ForAdministrators(installer), cancel).ConfigureAwait(false);
         var pipe = Worker.PipePrefix + Guid.NewGuid().ToString("N");
-        await RunAsync(pipe, new InstallerRequest(path, drive.Identity), drive.RequireSame, progress, cancel).ConfigureAwait(false);
+        await RunAsync(pipe, new InstallerRequest(path, drive.Identity, drive.Facts.VolumeNames), drive.RequireSame, progress, cancel).ConfigureAwait(false);
     }
 
     [SupportedOSPlatform("windows10.0")]
