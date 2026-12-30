@@ -50,7 +50,7 @@ public static class WindowsPath
     /// <summary>"Backup semantics" is what allows opening a folder. Access 0 only allows asking about the file, not reading it.</summary>
     private static SafeFileHandle Open(string path)
     {
-        var file = PInvoke.CreateFile(path, 0, FILE_SHARE_MODE.FILE_SHARE_READ | FILE_SHARE_MODE.FILE_SHARE_WRITE | FILE_SHARE_MODE.FILE_SHARE_DELETE, null,
+        var file = PInvoke.CreateFile(OfAnyLength(path), 0, FILE_SHARE_MODE.FILE_SHARE_READ | FILE_SHARE_MODE.FILE_SHARE_WRITE | FILE_SHARE_MODE.FILE_SHARE_DELETE, null,
             FILE_CREATION_DISPOSITION.OPEN_EXISTING, FILE_FLAGS_AND_ATTRIBUTES.FILE_FLAG_BACKUP_SEMANTICS, null);
         if (!file.IsInvalid)
         {
@@ -60,6 +60,18 @@ public static class WindowsPath
         var error = Win32DiskApi.LastError();
         file.Dispose();
         throw error;
+    }
+
+    /// <summary>
+    /// Without this prefix, Windows doesn't find a file whose path has 260 letters or more. .NET takes care of that, but only
+    /// when it opens the file itself. Source: https://learn.microsoft.com/windows/win32/fileio/maximum-file-path-limitation
+    /// </summary>
+    private static string OfAnyLength(string path)
+    {
+        var full = Path.GetFullPath(path);
+        return full.StartsWith(@"\\?\", StringComparison.Ordinal) || full.StartsWith(@"\\.\", StringComparison.Ordinal) ? full
+            : full.StartsWith(@"\\", StringComparison.Ordinal) ? NetworkPrefix + full[2..]
+            : @"\\?\" + full;
     }
 
     private static string? Final(SafeHandle file, GETFINALPATHNAMEBYHANDLE_FLAGS form)

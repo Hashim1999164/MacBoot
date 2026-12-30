@@ -77,6 +77,30 @@ public class RealWindowsTests
     }
 
     [Fact]
+    public void A_file_is_found_however_long_its_path_is()
+    {
+        var top = Directory.CreateTempSubdirectory("MacBoot-test-");
+        try
+        {
+            var folder = top.FullName;
+            while (folder.Length < 400)
+            {
+                folder = Path.Combine(folder, "Téléchargements 下载 Ж");
+            }
+
+            Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, "InstallAssistant.pkg");
+            File.WriteAllText(path, "contents");
+            Assert.Equal(new Win32DiskApi().VolumeOf(top.FullName), new Win32DiskApi().VolumeOf(path));
+            Assert.Equal("contents", File.ReadAllText(WindowsPath.ForAdministrators(path)));
+        }
+        finally
+        {
+            top.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public void Only_administrators_may_connect_to_the_window()
     {
         using var pipe = AdministratorPipe.Create($"MacBoot-test-{Guid.NewGuid():N}");
