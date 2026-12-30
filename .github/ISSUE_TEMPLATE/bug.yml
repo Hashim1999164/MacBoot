@@ -1,0 +1,50 @@
+name: Something doesn't work
+description: MacBoot shows a wrong message, stops, looks wrong, or is hard to understand.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [Troubleshooting](https://github.com/Hashim1999164/MacBoot/blob/main/docs/TROUBLESHOOTING.md) explains every message. If MacBoot offers a drive that it shouldn't or could erase the wrong one, please [report it privately](https://github.com/Hashim1999164/MacBoot/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do before that?
+      description: Step by step, so that somebody else can do the same.
+    validations:
+      required: true
+  - type: input
+    id: macboot
+    attributes:
+      label: Version of MacBoot
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Version of Windows
+      placeholder: "Windows 11 25H2"
+    validations:
+      required: true
+  - type: input
+    id: usb
+    attributes:
+      label: USB drive
+      placeholder: "SanDisk Ultra USB 3.0, 32 GB"
+  - type: input
+    id: macos
+    attributes:
+      label: Version of macOS in the installer
+      placeholder: "Monterey 12.7.6"
+  - type: textarea
+    id: log
+    attributes:
+      label: MacBoot's log
+      description: Click "View Logs" in MacBoot and drop the file here. It contains no serial numbers and no folder names. Never attach Apple's files.

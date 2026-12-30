@@ -117,7 +117,7 @@ dotnet run --project tools/MacBoot.Lab -- drives
 
 **Do this first on every new kind of Windows PC, from a normal account and without administrator rights.** If it says that the disks in use couldn't be found out, MacBoot's window would never offer a drive on that PC, and nothing else is worth testing before that's solved. The automatic tests can't show this, because on GitHub they run with administrator rights. It worked on Windows 11.
 
-`.github/workflows/ci.yml` runs all tests on a real Windows for every change, as soon as the project is on GitHub. It hasn't run yet.
+`.github/workflows/ci.yml` runs all tests on a real Windows for every change. `release.yml` runs them again before it publishes a version.
 
 ### Wine
 

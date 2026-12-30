@@ -251,6 +251,20 @@ public class RuleTests
             $@"(?m)^\| {Regex.Escape(package.Attribute("Include")!.Value)} \| {Regex.Escape(package.Attribute("Version")!.Value)} \| (MIT|Apache-2\.0|BSD-[23]-Clause) \|", notices));
         Assert.Contains("GNU GENERAL PUBLIC LICENSE", Source.ReadFile("LICENSE"), StringComparison.Ordinal);
         Assert.Contains("GPL-3.0-or-later", Source.ReadFile("Directory.Build.props"), StringComparison.Ordinal);
+
+        // Whoever gets the program also gets its licences.
+        var program = Source.App.Single(file => file.Name == "MacBoot.UI.csproj").Text;
+        Assert.All(new[] { "LICENSE", "ADDITIONAL-PERMISSION.md", "THIRD-PARTY-NOTICES.md", "assets/icons/LICENSE" },
+            file => Assert.Matches($@"Include=""\.\./\.\./{Regex.Escape(file)}"" Link=""[\w./-]+\.txt"" CopyToPublishDirectory", program));
+    }
+
+    [Fact]
+    public void The_troubleshooting_guide_explains_every_message()
+    {
+        var guide = Source.ReadFile("docs/TROUBLESHOOTING.md");
+        var messages = Regex.Matches(Source.ReadFile("src/MacBoot.Core/Problems.cs"), @"new\(""[a-z-]+"",\s*""([^""]+)""").Select(match => match.Groups[1].Value).ToList();
+        Assert.Equal(typeof(Problems).GetMembers().Count(member => member is System.Reflection.PropertyInfo || member is System.Reflection.MethodInfo { IsSpecialName: false, IsStatic: true }), messages.Count);
+        Assert.All(messages, message => Assert.Contains($"\"{message}\"", guide, StringComparison.Ordinal));
     }
 
     [Fact]

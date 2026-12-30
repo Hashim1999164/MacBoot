@@ -1,0 +1,27 @@
+name: Idea
+description: Something MacBoot should do, or do differently.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        MacBoot does one thing and stays small. What it's meant to become is in the [specification](https://github.com/Hashim1999164/MacBoot/blob/main/docs/SPEC.md), and what it will never do in [Contributing](https://github.com/Hashim1999164/MacBoot/blob/main/CONTRIBUTING.md#what-happens-then).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's the problem?
+      description: What did you want to do, and what kept you from it?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Can you help?
+      options:
+        - label: I'd like to work on this myself.

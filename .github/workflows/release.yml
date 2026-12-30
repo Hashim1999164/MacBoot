@@ -1,0 +1,81 @@
+name: Release
+
+# Pushing a tag like v0.1.0 builds MacBoot here and publishes it, with a checksum and GitHub's signed statement about which
+# source code it was built from. The file never passes through anybody's own computer.
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: "1"
+  AVALONIA_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  # Everything that runs code from other packages happens in this job, which can only read.
+  build:
+    if: github.repository == 'Hashim1999164/MacBoot'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Check that the tag, the version and the list of changes fit together
+        shell: bash
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but Directory.Build.props says $version."; exit 1
+          fi
+          mkdir -p artifacts/release
+          awk -v version="$version" '/^## /{ found = ($2 == version); next } found' CHANGELOG.md > artifacts/release/notes.md
+          if ! grep -q '[^[:space:]]' artifacts/release/notes.md; then
+            echo "::error::CHANGELOG.md has no section for $version."; exit 1
+          fi
+          cat >> artifacts/release/notes.md <<END
+
+          ### How to start it
+
+          Download \`MacBoot-$version-win-x64.zip\` below, right-click it, choose "Extract All", and start \`MacBoot.exe\`. Windows warns about an unknown publisher, because MacBoot isn't signed yet. [Troubleshooting](https://github.com/Hashim1999164/MacBoot/blob/main/docs/TROUBLESHOOTING.md) explains that, and how to check the download.
+          END
+          echo "NAME=MacBoot-$version-win-x64" >> "$GITHUB_ENV"
+      - run: dotnet build --configuration Release
+      - run: dotnet test --configuration Release --no-build
+      - run: dotnet publish src/MacBoot.UI --configuration Release --runtime win-x64 --output artifacts/MacBoot
+      - name: Pack it into one folder in one ZIP file
+        run: Compress-Archive -Path artifacts/MacBoot -DestinationPath "artifacts/release/$env:NAME.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: artifacts/release
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # makes the release
+      id-token: write # lets GitHub sign the statement
+      attestations: write # stores it
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+      - run: sha256sum *.zip | tee SHA256SUMS.txt
+      - uses: actions/attest@v4
+        with:
+          subject-path: "*.zip"
+      - name: Make the release
+        # A pre-release, as long as no real Mac has started from one of MacBoot's drives.
+        run: |
+          gh release create "$GITHUB_REF_NAME" *.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --prerelease --title "MacBoot ${GITHUB_REF_NAME#v}" --notes-file notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}

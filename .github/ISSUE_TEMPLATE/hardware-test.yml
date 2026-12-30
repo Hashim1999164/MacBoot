@@ -1,0 +1,76 @@
+name: Result with a real drive or a real Mac
+description: You made a drive with MacBoot. Tell what happened, also if it didn't work.
+title: "Result: macOS … on …"
+labels: ["hardware test"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is what MacBoot needs most. Thank you! Leave out what you don't know. [Testing](https://github.com/Hashim1999164/MacBoot/blob/main/docs/TESTING.md#testing-on-a-real-mac) explains how to try a drive on a Mac.
+  - type: input
+    id: macboot
+    attributes:
+      label: Version of MacBoot
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows and PC
+      placeholder: "Windows 10 22H2, Lenovo ThinkPad T480"
+    validations:
+      required: true
+  - type: input
+    id: usb
+    attributes:
+      label: USB drive
+      description: Brand, model and size, and whether it's a stick or a card in a reader.
+      placeholder: "SanDisk Ultra USB 3.0, 32 GB, stick"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: Version of macOS on the drive
+      placeholder: "Monterey 12.7.6"
+    validations:
+      required: true
+  - type: dropdown
+    id: created
+    attributes:
+      label: Did MacBoot say "Installer created"?
+      options:
+        - "Yes"
+        - "No, it showed a message (please copy it below)"
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Mac
+      description: Model, year and processor, from "About This Mac". Leave it empty if you didn't try the drive on a Mac.
+      placeholder: "MacBook Pro 13-inch, 2017, Intel Core i5"
+  - type: dropdown
+    id: result
+    attributes:
+      label: How far did the Mac get?
+      options:
+        - I didn't try it on a Mac
+        - The drive didn't appear when I held the Option key
+        - The drive appeared, but the Mac didn't start from it
+        - The Mac started from it, but the installer didn't open
+        - The installer opened. I didn't install macOS
+        - macOS was installed completely
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: What happened
+      description: Messages, how long it took, and photos of the screen if something went wrong.
+  - type: textarea
+    id: log
+    attributes:
+      label: MacBoot's log
+      description: Click "View Logs" in MacBoot and drop the file here. It contains no serial numbers and no folder names. Never attach Apple's files.

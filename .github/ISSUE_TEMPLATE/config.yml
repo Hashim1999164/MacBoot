@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question
+    url: https://github.com/Hashim1999164/MacBoot/discussions
+    about: How to use MacBoot, or anything that isn't a mistake in it.
+  - name: Look up a message
+    url: https://github.com/Hashim1999164/MacBoot/blob/main/docs/TROUBLESHOOTING.md
+    about: What every message of MacBoot means, and what to do.
+  - name: Report a problem with safety, privately
+    url: https://github.com/Hashim1999164/MacBoot/security/advisories/new
+    about: MacBoot offers a drive that it shouldn't, could erase the wrong one, or can be tricked by a file or another program.
