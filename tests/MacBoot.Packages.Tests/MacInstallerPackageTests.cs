@@ -178,6 +178,14 @@ public class MacInstallerPackageTests
         Assert.Equal("old-installer", Refusal(new SyntheticInstaller { HasImage = false }.Build()).Code);
 
     [Fact]
+    public void A_newer_macOS_in_another_kind_of_disk_image_is_called_unknown_and_not_damaged()
+    {
+        // Without Apple's description behind it, the whole package isn't a disk image, and downloading it again won't help.
+        var package = new SyntheticInstaller { PackageVersion = "30.1.234" }.Build();
+        Assert.Equal("unknown-installer", Refusal(package[..^1024]).Code);
+    }
+
+    [Fact]
     public void A_newer_installer_without_the_disk_image_is_not_called_old() =>
         Assert.Equal("unknown-installer", Refusal(new SyntheticInstaller { HasImage = false, PackageVersion = "30.0.100" }.Build()).Code);
 

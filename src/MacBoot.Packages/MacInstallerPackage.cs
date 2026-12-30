@@ -211,7 +211,8 @@ public sealed class MacInstallerPackage : IDisposable
     /// <summary>
     /// The signature covers the parts of the archive, and the disk image is one of them. So MacBoot goes by the description
     /// at the end of that part. A Mac opens the whole package as a disk image and goes by the last bytes of the file, which
-    /// nothing covers. They have to say the same, or somebody has added something that Apple never signed.
+    /// nothing covers. They have to say the same, or somebody has added something that Apple never signed. That goes for any
+    /// macOS, however new: the installer app opens the whole package as that image, and can't install anything without it.
     /// </summary>
     private static UpdateImage? OpenImage(ByteSource file, XarArchive archive, int release)
     {
@@ -219,7 +220,8 @@ public sealed class MacInstallerPackage : IDisposable
         var image = archive.OpenArchived(member);
         if (!UdifImage.IsWhatTheEndDescribes(file, image, archive.PositionOf(member)))
         {
-            throw new InvalidDataException("The end of the file doesn't describe the disk image that Apple signed.");
+            var error = new InvalidDataException("The end of the file doesn't describe the disk image that Apple signed.");
+            throw release > NewestKnownRelease ? new MacBootException(Problems.UnknownInstaller, error) : error;
         }
 
         try
