@@ -133,3 +133,5 @@ Every problem the user can meet is a `Problem` in `Core/Problems.cs`: what happe
 ## Logging
 
 Any part can write a line with `Log.Write`. The window decides where it goes. Lines from the worker arrive through the pipe. Serial numbers, device paths and folder names never go into the log.
+
+If MacBoot should ever crash, Windows would send a report about it to Microsoft, depending on the PC's settings. [`SetErrorMode`](https://learn.microsoft.com/windows/win32/api/errhandlingapi/nf-errhandlingapi-seterrormode) keeps it from doing that. A note about the crash stays in the PC's own event log.

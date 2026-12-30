@@ -20,9 +20,10 @@ internal sealed unsafe class Win32DiskApi : IDiskApi
 
     public Win32DiskApi()
     {
-        // Without this, Windows shows a message of its own for every empty card reader it's asked about. Microsoft
-        // recommends it for all programs: https://learn.microsoft.com/windows/win32/api/errhandlingapi/nf-errhandlingapi-seterrormode
-        PInvoke.SetErrorMode(THREAD_ERROR_MODE.SEM_FAILCRITICALERRORS);
+        // Without the first, Windows shows a message of its own for every empty card reader it's asked about. Without the
+        // second, it can report to Microsoft when MacBoot crashes, and .NET adds notes of its own to such a report. Both are
+        // from https://learn.microsoft.com/windows/win32/api/errhandlingapi/nf-errhandlingapi-seterrormode
+        PInvoke.SetErrorMode(THREAD_ERROR_MODE.SEM_FAILCRITICALERRORS | THREAD_ERROR_MODE.SEM_NOGPFAULTERRORBOX);
     }
 
     public IReadOnlyList<string> ListDisks()
