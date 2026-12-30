@@ -2,7 +2,7 @@
 
 [![Build and test](https://github.com/Hashim1999164/MacBoot/actions/workflows/ci.yml/badge.svg)](https://github.com/Hashim1999164/MacBoot/actions/workflows/ci.yml)
 
-MacBoot is a free, open-source program for Windows 10 and 11. It turns Apple's macOS installer, the file `InstallAssistant.pkg`, into a bootable USB drive for an Intel Mac. You don't need another Mac, a virtual machine or the command line.
+MacBoot is a free, open-source program for Windows 10 and 11. It turns Apple's macOS installer, the file `InstallAssistant.pkg`, into a bootable USB drive, for Intel Macs and for Macs with Apple silicon. You don't need another Mac, a virtual machine or the command line.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site/images/window-dark.png">
@@ -23,32 +23,34 @@ Windows will warn you, because MacBoot isn't signed with a certificate yet. If i
 
 ## How to make a macOS USB installer on Windows
 
-1. **Get Apple's installer.** It's a file named `InstallAssistant.pkg` with 12 to 18 GB. MacBoot can't download it by itself yet. Mr. Macintosh has lists of direct links to Apple's servers, for [Sonoma](https://mrmacintosh.com/macos-sonoma-full-installer-database-download-directly-from-apple/), [Sequoia](https://mrmacintosh.com/macos-sequoia-full-installer-database-download-directly-from-apple/), [Tahoe](https://mrmacintosh.com/macos-tahoe-full-installer-database-download-directly-from-apple/) and others. MacBoot checks Apple's signature on the file, wherever you got it.
-2. **Plug in a USB drive** with at least 16 GB for macOS 11 to 13, or 32 GB for macOS 14 to 26. Everything on it will be erased.
+1. **Get Apple's installer.** It's a file named `InstallAssistant.pkg` with 12 to 18 GB. MacBoot can't download it by itself yet. Mr. Macintosh has lists of direct links to Apple's servers, for [Golden Gate](https://mrmacintosh.com/macos-golden-gate-full-installer-database-download-directly-from-apple/), [Tahoe](https://mrmacintosh.com/macos-tahoe-full-installer-database-download-directly-from-apple/), [Sequoia](https://mrmacintosh.com/macos-sequoia-full-installer-database-download-directly-from-apple/) and others. MacBoot checks Apple's signature on the file, wherever you got it.
+2. **Plug in a USB drive** with at least 16 GB for macOS 11 to 13, or 32 GB for macOS 14 and newer. Everything on it will be erased.
 3. **Start MacBoot, choose the drive and the file, and click "Create Installer".** MacBoot shows you the drive once more before it erases anything. Then Windows asks for permission.
 4. **Wait until it says "Installer created",** and eject the drive. MacBoot has read everything back by then and compared it.
-5. **Start the Mac from it:** plug the drive in, turn the Mac on and hold the Option (⌥) key. On Macs from 2018 to 2020 you may have to [allow starting from USB](https://support.apple.com/102522) first.
+5. **Start the Mac from it.** On a Mac with Apple silicon (M1 and later), turn the Mac off, plug the drive in, and hold the power button until the startup options appear. On an Intel Mac, plug the drive in, turn the Mac on and hold the Option (⌥) key. Intel Macs from 2018 to 2020 may have to [allow starting from USB](https://support.apple.com/102522) first.
 
 The [step-by-step guide](https://hashim1999164.github.io/MacBoot/guide/) has pictures of every step.
 
 ## Which versions of macOS
 
-| macOS | Intel Mac | USB drive |
-| --- | --- | --- |
-| Big Sur 11, Monterey 12, Ventura 13 | experimental | 16 GB |
-| Sonoma 14, Sequoia 15, Tahoe 26 | experimental | 32 GB |
-| Golden Gate 27 | not possible, because Apple no longer supports Intel Macs | |
-| High Sierra 10.13, Mojave 10.14, Catalina 10.15 | not yet | |
+| macOS | Intel Mac | Mac with Apple silicon | USB drive |
+| --- | --- | --- | --- |
+| Big Sur 11, Monterey 12, Ventura 13 | experimental | experimental | 16 GB |
+| Sonoma 14, Sequoia 15, Tahoe 26 | experimental | experimental | 32 GB |
+| Golden Gate 27 | doesn't run there | experimental | 32 GB |
+| High Sierra 10.13, Mojave 10.14, Catalina 10.15 | not yet | don't run there | |
 
-"Experimental" means that everything is built, but nobody has started a Mac from it yet. Macs with Apple silicon (M1 and later) aren't supported. [Compatibility](docs/COMPATIBILITY.md) has the details, and every result on real hardware.
+"Experimental" means that everything is built, but nobody has started a Mac from it yet. [Compatibility](docs/COMPATIBILITY.md) has the details, and every result on real hardware.
+
+MacBoot goes by what's in Apple's package and not by the number of the version. So it's also made for versions that aren't out yet, [as far as that's possible](docs/FEASIBILITY.md#a-macos-that-macboot-doesnt-know).
 
 ## What works
 
 | | |
 | --- | --- |
 | Recognise Apple's installers for macOS 11 to 27, read version and build, check Apple's signature | tested with Apple's real files |
-| Unpack the installer app and the startup files for macOS 11 to 26 on Intel Macs | tested with Apple's real files |
-| Unpack the recovery system that a Mac starts from | tested with Apple's real one for Monterey |
+| Unpack the installer app for macOS 11 to 27, and the startup files for Intel Macs for macOS 11 to 26 | tested with Apple's real files |
+| Unpack the recovery system that an Intel Mac starts from | tested with Apple's real one for Monterey |
 | Write the drive: partition table, FAT32, HFS+, startup files | tested with a complete Monterey installer. Apple's own tools accept the result |
 | Read everything back and compare it | tested with the same installer |
 | Find USB drives on Windows, refuse all others, write to them | tested in Windows 11, in a virtual PC with virtual USB sticks |
@@ -69,7 +71,10 @@ The [step-by-step guide](https://hashim1999164.github.io/MacBoot/guide/) has pic
 Yes, that's what MacBoot is for. Apple's own tool, `createinstallmedia`, only runs on macOS, and Windows can't write the kind of volume that a Mac installer needs (HFS+). MacBoot writes it by itself. What's still missing is the proof that a real Mac starts from the result.
 
 **Does it work for Macs with an M1 chip or later?**
-No. They start in a different way. MacBoot is for Intel Macs.
+It's made for them too, with macOS 11 to 27, but nobody has started one from its drives yet. The same drive also works for Intel Macs, except with macOS 27, which doesn't run on those. MacBoot shows which Macs an installer is for.
+
+**What if a new macOS comes out?**
+MacBoot doesn't go by the version, so it should take the new installer as it is. If Apple has changed too much, MacBoot says so before it erases anything.
 
 **Can I install macOS on an ordinary PC with it?**
 No. The drive is Apple's own installer for Macs, and Apple's licence only allows macOS on Apple's computers.
@@ -91,7 +96,7 @@ Nothing, and nothing. MacBoot has no accounts, no ads and no statistics, and it 
 
 ## Help
 
-The most useful thing you can do needs no programming: **make a drive, try it on an Intel Mac, and [tell what happened](https://github.com/Hashim1999164/MacBoot/issues/new?template=hardware-test.yml)**, also if it didn't work. Results from Windows 10, from ordinary PCs and with real USB sticks are missing too.
+The most useful thing you can do needs no programming: **make a drive, try it on a Mac, and [tell what happened](https://github.com/Hashim1999164/MacBoot/issues/new?template=hardware-test.yml)**, also if it didn't work. Results from Windows 10, from ordinary PCs and with real USB sticks are missing too.
 
 Do you want to change something? [Contributing](CONTRIBUTING.md) explains how, and which rules every change has to follow. If you found a way to make MacBoot erase the wrong drive, please [report it privately](SECURITY.md).
 

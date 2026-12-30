@@ -27,7 +27,16 @@ namespace MacBoot.UI.Tests;
 internal sealed class Screen : IDisposable
 {
     public const string Installer = @"C:\Users\Sam\Downloads\InstallAssistant.pkg";
+    public const string AppleSiliconInstaller = @"C:\Users\Sam\Downloads\macOS 27.pkg";
+    public const string UnknownInstaller = @"C:\Users\Sam\Downloads\From the future.pkg";
     public static readonly Lazy<byte[]> Package = new(() => new SyntheticInstaller(wrapped: true) { Version = "12.7.4", BuildNumber = "21H1123" }.Build());
+    private static readonly Lazy<byte[]> AppleSiliconPackage = new(() => SyntheticInstaller.ForAppleSilicon().Build());
+    private static readonly Lazy<byte[]> UnknownPackage = new(() =>
+    {
+        var installer = SyntheticInstaller.ForAppleSilicon();
+        (installer.PackageVersion, installer.IndexName) = ("30.1.234", "com_apple_MobileAsset_Something");
+        return installer.Build();
+    });
 
     public Screen(bool hasLog = true, bool usesRealWorker = false)
     {
@@ -35,6 +44,8 @@ internal sealed class Screen : IDisposable
         Model = new MainModel(Connected, Open, usesRealWorker ? RunRealWorkerAsync : Worker.RunAsync);
         Window = new MainWindow(Model, hasLog ? new FileInfo("MacBoot.txt") : null);
         AddFile(Installer, Package.Value);
+        AddFile(AppleSiliconInstaller, AppleSiliconPackage.Value);
+        AddFile(UnknownInstaller, UnknownPackage.Value);
     }
 
     public FakeWindows Windows { get; } = new();
@@ -146,9 +157,9 @@ internal sealed class Screen : IDisposable
     }
 
     /// <summary>Presses "Create Installer" and says yes. The worker has its job when this returns.</summary>
-    public async Task<FakeDisk> StartAsync()
+    public async Task<FakeDisk> StartAsync(string installer = Installer)
     {
-        var stick = await GetReadyAsync();
+        var stick = await GetReadyAsync(installer);
         Click("Create Installer");
         await Until(() => Question is not null);
         Click("Erase and Continue");

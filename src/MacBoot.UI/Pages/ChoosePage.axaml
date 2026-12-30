@@ -38,10 +38,11 @@
         </Button>
         <TextBlock Classes="help" Margin="0,6,0,0" Text="{Binding InstallerHelp}" IsVisible="{Binding InstallerHelp, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <StackPanel IsVisible="{Binding Installer, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBlock Classes="help" Text="{Binding Installer?.Macs}" />
           <TextBlock Classes="help" TextWrapping="NoWrap" TextTrimming="PathSegmentEllipsis" Text="{Binding Installer?.Path}" ToolTip.Tip="{Binding Installer?.Path}" />
           <Grid Margin="0,6,0,0" ColumnDefinitions="Auto,*" ColumnSpacing="8">
             <ui:LineIcon Classes="small muted" VerticalAlignment="Top" Data="{StaticResource Icon.TriangleExclamationPoint}" />
-            <TextBlock Grid.Column="1" Classes="help" Text="Experimental: no drive with this version of macOS has been tested on a real Mac yet." />
+            <TextBlock Grid.Column="1" Classes="help" Text="{Binding Installer?.Caution}" />
           </Grid>
         </StackPanel>
         <Grid Margin="0,8,0,0" ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding InstallerProblem, Converter={x:Static ObjectConverters.IsNotNull}}">

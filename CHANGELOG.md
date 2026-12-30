@@ -1,5 +1,15 @@
 # Changes
 
+## 0.2.0
+
+**macOS 27 Golden Gate, and Macs with Apple silicon.** It's still a test version: no Mac has started from one of its drives yet.
+
+- MacBoot makes drives with macOS 27. They're for Macs with Apple silicon, because macOS 27 doesn't run on Intel Macs.
+- Drives with macOS 11 to 26 are made for both kinds of Macs. They already held everything that a Mac with Apple silicon looks for.
+- MacBoot goes by what's in Apple's package, not by the version. So it also takes installers of macOS versions that come out later, as long as Apple signs and packs them like all others since macOS 11. If one is packed differently inside, MacBoot says that it's newer than MacBoot.
+- The window says which Macs an installer is for, and at the end how to start each kind from the drive.
+- A package that has only some of the startup files for Intel Macs is refused before anything is erased.
+
 ## 0.1.0
 
 The first version to try. **It's an early test version:** no Mac has started from one of its drives yet.

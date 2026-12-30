@@ -7,14 +7,31 @@ namespace MacBoot.UI;
 /// <summary>A macOS installer in the words the user sees.</summary>
 /// <param name="Name">For example "macOS Monterey 12.7.4".</param>
 /// <param name="RequiredSize">How many bytes the USB drive has to hold.</param>
-internal sealed record InstallerChoice(string Path, string Name, string Build, long Size, long RequiredSize)
+/// <param name="IsForIntel">Whether Intel Macs can use the drive too. Every installer is for Macs with Apple silicon.</param>
+/// <param name="IsKnown">False if this macOS is newer than MacBoot and packed in a way that MacBoot hasn't seen yet.</param>
+internal sealed record InstallerChoice(string Path, string Name, string Build, long Size, long RequiredSize, bool IsForIntel, bool IsKnown)
 {
     public string Details => $"Build {Build} · {ByteSize.Format(Size)} · Needs a USB drive that holds {ByteSize.Format(RequiredSize)}";
+
+    public string Macs => IsForIntel ? "For Intel Macs and Macs with Apple silicon" : "For Macs with Apple silicon, not for Intel Macs";
+
+    public string Caution => IsKnown
+        ? "Experimental: no drive with this version of macOS has been tested on a real Mac yet."
+        : "Experimental: this macOS is newer than MacBoot. Look for a newer version of MacBoot first.";
+
+    /// <summary>How to start a Mac from the finished drive, for each kind of Mac that it's for. From https://support.apple.com/101578.</summary>
+    public IReadOnlyList<string> Steps =>
+    [
+        .. IsForIntel ? ["On an Intel Mac, plug it in, turn the Mac on and hold the Option (Alt) key."] : Array.Empty<string>(),
+        "On a Mac with Apple silicon, turn the Mac off and plug the drive in. Then press and hold the power button until the startup options appear.",
+    ];
 
     /// <summary>Looks at the file and finds out which version of macOS it installs. Fails when MacBoot can't use it.</summary>
     public static InstallerChoice Read(string path, Func<string, MacInstallerPackage> open)
     {
         using var package = open(path);
-        return new InstallerChoice(path, $"{package.Name} {package.Version}", package.Build, package.File.Length, new InstallerBuilder(package).RequiredSize);
+        var builder = new InstallerBuilder(package);
+        return new InstallerChoice(path, $"{package.Name} {package.Version}".TrimEnd(), package.Build, package.File.Length, builder.RequiredSize, builder.HasIntelStartup,
+            package.Version is not null);
     }
 }

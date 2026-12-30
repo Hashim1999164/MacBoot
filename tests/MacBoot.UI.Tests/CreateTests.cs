@@ -187,6 +187,22 @@ public class CreateTests
         Assert.NotNull(screen.Choose.Installer);
     }
 
+    [AvaloniaTheory]
+    [InlineData(Screen.Installer, true)]
+    [InlineData(Screen.AppleSiliconInstaller, false)]
+    public async Task The_last_page_says_how_to_start_each_kind_of_Mac_that_the_drive_is_for(string installer, bool intel)
+    {
+        using var screen = new Screen();
+        await screen.StartAsync(installer);
+        screen.Worker.Finish();
+        await Screen.Until(() => screen.Model.Page is ResultModel);
+        Assert.True(screen.Result.IsFinished);
+        var text = Screen.TextIn(screen.Window);
+        Assert.Contains("hold the power button", text, StringComparison.Ordinal);
+        Assert.Equal(intel, text.Contains("hold the Option (Alt) key", StringComparison.Ordinal));
+        Assert.Contains("not whether a Mac starts from them", text, StringComparison.Ordinal);
+    }
+
     [AvaloniaFact]
     public async Task A_finished_drive_that_was_unplugged_cannot_be_ejected_any_more()
     {

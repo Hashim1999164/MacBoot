@@ -4,7 +4,7 @@ Thank you for helping. Everybody is welcome, and most of what's needed isn't cod
 
 ## Ways to help
 
-- **Try it on real hardware.** That's what MacBoot needs most: a drive that was started on an Intel Mac, and results from Windows 10, from ordinary PCs and with real USB sticks. [Testing](docs/TESTING.md#testing-on-a-real-usb-drive) says how, and [this form](https://github.com/Hashim1999164/MacBoot/issues/new?template=hardware-test.yml) takes the result. Results that failed are just as valuable.
+- **Try it on real hardware.** That's what MacBoot needs most: a drive that was started on a real Mac, with an Intel processor or with Apple silicon, and results from Windows 10, from ordinary PCs and with real USB sticks. [Testing](docs/TESTING.md#testing-on-a-real-usb-drive) says how, and [this form](https://github.com/Hashim1999164/MacBoot/issues/new?template=hardware-test.yml) takes the result. Results that failed are just as valuable.
 - **Report a mistake** with [this form](https://github.com/Hashim1999164/MacBoot/issues/new?template=bug.yml). A text that's hard to understand is a mistake too.
 - **Answer questions** in the [discussions](https://github.com/Hashim1999164/MacBoot/discussions).
 - **Write code.** The next large piece is the download from Apple. The [specification](docs/SPEC.md) says what MacBoot is meant to become.

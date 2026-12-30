@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MacBoot: make a bootable macOS USB installer on Windows</title>
-<meta name="description" content="Free, open-source program for Windows 10 and 11 that turns Apple's InstallAssistant.pkg into a bootable macOS USB drive for Intel Macs. No Mac needed. Early test version.">
+<meta name="description" content="Free, open-source program for Windows 10 and 11 that turns Apple's InstallAssistant.pkg into a bootable macOS USB drive for Intel Macs and Apple silicon. macOS 11 to 27. No Mac needed. Early test version.">
 <link rel="canonical" href="https://hashim1999164.github.io/MacBoot/">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icon.png" type="image/png" sizes="256x256">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MacBoot">
 <meta property="og:title" content="MacBoot: make a bootable macOS USB installer on Windows">
-<meta property="og:description" content="Turns Apple's macOS installer into a bootable USB drive for Intel Macs. Free, open source, no Mac needed. Early test version.">
+<meta property="og:description" content="Turns Apple's macOS installer into a bootable USB drive for Intel Macs and Apple silicon. macOS 11 to 27. Free, open source, no Mac needed. Early test version.">
 <meta property="og:url" content="https://hashim1999164.github.io/MacBoot/">
 <meta property="og:image" content="https://hashim1999164.github.io/MacBoot/images/social-preview.png">
 <meta property="og:image:width" content="1280">
@@ -24,7 +24,7 @@
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "MacBoot",
-  "description": "Free, open-source program for Windows 10 and 11 that turns Apple's macOS installer, InstallAssistant.pkg, into a bootable USB drive for Intel Macs, without another Mac.",
+  "description": "Free, open-source program for Windows 10 and 11 that turns Apple's macOS installer, InstallAssistant.pkg, into a bootable USB drive for Intel Macs and Macs with Apple silicon, without another Mac.",
   "url": "https://hashim1999164.github.io/MacBoot/",
   "sameAs": "https://github.com/Hashim1999164/MacBoot",
   "downloadUrl": "https://github.com/Hashim1999164/MacBoot/releases",
@@ -51,7 +51,7 @@
 
 <main id="content">
 <h1>Make a bootable macOS USB installer on Windows</h1>
-<p class="lead">MacBoot is a free, open-source program for Windows 10 and 11. It turns Apple's macOS installer into a bootable USB drive for an Intel Mac. You don't need another Mac, a virtual machine or the command line.</p>
+<p class="lead">MacBoot is a free, open-source program for Windows 10 and 11. It turns Apple's macOS installer into a bootable USB drive, for Intel Macs and for Macs with Apple silicon. You don't need another Mac, a virtual machine or the command line.</p>
 
 <div class="buttons">
   <a class="button main" href="https://github.com/Hashim1999164/MacBoot/releases">Download for Windows</a>
@@ -73,23 +73,23 @@
   <li>Plug in a USB drive, and choose both in MacBoot.</li>
   <li>MacBoot checks Apple's signature and checksums, shows you the drive once more, and erases it after you've agreed.</li>
   <li>It writes the installer, reads everything back and compares it. Then you can eject the drive.</li>
-  <li>Plug it into the Mac, turn the Mac on, and hold the Option (⌥) key.</li>
+  <li>Plug it into the Mac and start the Mac from it: with the power button on a Mac with Apple silicon, with the Option (⌥) key on an Intel Mac.</li>
 </ol>
 <p>The <a href="guide/">guide</a> goes through all of this step by step.</p>
 
 <h2 id="versions">Which versions of macOS</h2>
 <div class="table">
 <table>
-  <thead><tr><th scope="col">macOS</th><th scope="col">For Intel Macs</th><th scope="col">USB drive</th></tr></thead>
+  <thead><tr><th scope="col">macOS</th><th scope="col">Intel Macs</th><th scope="col">Macs with Apple silicon</th><th scope="col">USB drive</th></tr></thead>
   <tbody>
-    <tr><td>Big Sur 11, Monterey 12, Ventura 13</td><td>experimental</td><td>16 GB</td></tr>
-    <tr><td>Sonoma 14, Sequoia 15, Tahoe 26</td><td>experimental</td><td>32 GB</td></tr>
-    <tr><td>Golden Gate 27</td><td>not possible, because Apple no longer supports Intel Macs</td><td></td></tr>
-    <tr><td>High Sierra 10.13, Mojave 10.14, Catalina 10.15</td><td>not yet</td><td></td></tr>
+    <tr><td>Big Sur 11, Monterey 12, Ventura 13</td><td>experimental</td><td>experimental</td><td>16 GB</td></tr>
+    <tr><td>Sonoma 14, Sequoia 15, Tahoe 26</td><td>experimental</td><td>experimental</td><td>32 GB</td></tr>
+    <tr><td>Golden Gate 27</td><td>doesn't run there</td><td>experimental</td><td>32 GB</td></tr>
+    <tr><td>High Sierra 10.13, Mojave 10.14, Catalina 10.15</td><td>not yet</td><td>don't run there</td><td></td></tr>
   </tbody>
 </table>
 </div>
-<p>"Experimental" means that everything is built, but nobody has started a Mac from it yet. Macs with Apple silicon (M1 and later) start in a different way and aren't supported. The <a href="https://github.com/Hashim1999164/MacBoot/blob/main/docs/COMPATIBILITY.md">compatibility list</a> has the details and every result on real hardware.</p>
+<p>"Experimental" means that everything is built, but nobody has started a Mac from it yet. Macs with Apple silicon are those with an M1 chip and later. The <a href="https://github.com/Hashim1999164/MacBoot/blob/main/docs/COMPATIBILITY.md">compatibility list</a> has the details and every result on real hardware.</p>
 
 <h2 id="safety">How it keeps your disks safe</h2>
 <ul>
@@ -101,7 +101,7 @@
 
 <h2 id="why">Why it takes a program of its own</h2>
 <p>Apple's tool for this, <code>createinstallmedia</code>, only runs on macOS. On Windows, two things get in the way. Apple's download isn't an image that could simply be copied to a drive, but a package whose parts have to be unpacked, and since macOS 12 even put together from a patch. And a Mac's installer needs a volume with Apple's HFS+ filesystem, which Windows can't write.</p>
-<p>MacBoot does both by itself, without other programs. It writes a GUID partition table, a small FAT32 partition and an HFS+ volume with the installer app, the startup files and the recovery system that the Mac starts from. If you'd like to know exactly how, the <a href="https://github.com/Hashim1999164/MacBoot/blob/main/docs/FEASIBILITY.md">feasibility report</a> describes how an installer drive works and how each fact was found.</p>
+<p>MacBoot does both by itself, without other programs. It writes a GUID partition table, a small FAT32 partition and an HFS+ volume with the installer app. For Intel Macs, it adds the startup files and the recovery system that such a Mac starts from. If you'd like to know exactly how, the <a href="https://github.com/Hashim1999164/MacBoot/blob/main/docs/FEASIBILITY.md">feasibility report</a> describes how an installer drive works and how each fact was found.</p>
 
 <h2 id="tested">What was tested, and what wasn't</h2>
 <ul>
@@ -116,7 +116,13 @@
 <p>Yes, that's what MacBoot is for. What's still missing is the proof that a real Mac starts from the result.</p>
 
 <h3>Does it work for Macs with an M1 chip or later?</h3>
-<p>No. They start in a different way. MacBoot is for Intel Macs.</p>
+<p>It's made for them too, with macOS 11 to 27, but nobody has started one from its drives yet. The same drive also works for Intel Macs, except with macOS 27, which doesn't run on those. MacBoot shows which Macs an installer is for.</p>
+
+<h3>Can it make a USB installer for macOS 27 Golden Gate?</h3>
+<p>Yes, for Macs with Apple silicon. macOS 27 doesn't run on Intel Macs. You need a USB drive with 32 GB. As with all versions, nobody has started a Mac from such a drive yet.</p>
+
+<h3>What if a new macOS comes out?</h3>
+<p>MacBoot doesn't go by the version, so it should take the new installer as it is. If Apple has changed too much, MacBoot says so before it erases anything.</p>
 
 <h3>Where do I get InstallAssistant.pkg?</h3>
 <p>It's on Apple's own servers, but Apple has no page that links to it. The <a href="guide/#installer">guide</a> says where to find the links. MacBoot checks Apple's signature on the file before it erases anything.</p>
@@ -137,7 +143,7 @@
 <p>Nothing, and nothing. MacBoot has no accounts, no ads and no statistics, and it sends nothing to anybody. This page doesn't count its visitors either.</p>
 
 <h2 id="help">Help to find out whether a Mac starts from it</h2>
-<p>The most useful thing you can do needs no programming: make a drive, try it on an Intel Mac, and <a href="https://github.com/Hashim1999164/MacBoot/issues/new?template=hardware-test.yml">tell what happened</a>, also if it didn't work. If you want to change something in MacBoot, <a href="https://github.com/Hashim1999164/MacBoot/blob/main/CONTRIBUTING.md">everybody is welcome</a>.</p>
+<p>The most useful thing you can do needs no programming: make a drive, try it on a Mac, and <a href="https://github.com/Hashim1999164/MacBoot/issues/new?template=hardware-test.yml">tell what happened</a>, also if it didn't work. If you want to change something in MacBoot, <a href="https://github.com/Hashim1999164/MacBoot/blob/main/CONTRIBUTING.md">everybody is welcome</a>.</p>
 </main>
 
 <footer>

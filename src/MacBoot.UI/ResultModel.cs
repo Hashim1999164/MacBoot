@@ -41,7 +41,7 @@ internal sealed class ResultModel : Observable
         "Installer created",
         [$"{installer.Name} was written to {drive.Name}. MacBoot read everything back, and it's correct.", "You can now safely eject the USB drive."],
         [
-            "To use it, plug it into an Intel Mac, turn the Mac on and hold the Option (Alt) key.",
+            .. installer.Steps,
             "MacBoot can check the files, but not whether a Mac starts from them. Nobody has tested that with this version yet.",
             "File Explorer doesn't show the drive any more. That's normal, because Windows can't read drives made for a Mac.",
         ],

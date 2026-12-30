@@ -11,7 +11,7 @@ body:
     id: macboot
     attributes:
       label: Version of MacBoot
-      placeholder: "0.1.0"
+      placeholder: "0.2.0"
     validations:
       required: true
   - type: input
@@ -33,7 +33,7 @@ body:
     id: macos
     attributes:
       label: Version of macOS on the drive
-      placeholder: "Monterey 12.7.6"
+      placeholder: "Golden Gate 27.3.1"
     validations:
       required: true
   - type: dropdown
@@ -49,15 +49,15 @@ body:
     id: mac
     attributes:
       label: Mac
-      description: Model, year and processor, from "About This Mac". Leave it empty if you didn't try the drive on a Mac.
-      placeholder: "MacBook Pro 13-inch, 2017, Intel Core i5"
+      description: Model, year and processor or chip, from "About This Mac". Leave it empty if you didn't try the drive on a Mac.
+      placeholder: "MacBook Air 13-inch, 2022, Apple M2"
   - type: dropdown
     id: result
     attributes:
       label: How far did the Mac get?
       options:
         - I didn't try it on a Mac
-        - The drive didn't appear when I held the Option key
+        - The drive didn't appear in the list (Option key on an Intel Mac, power button on a Mac with Apple silicon)
         - The drive appeared, but the Mac didn't start from it
         - The Mac started from it, but the installer didn't open
         - The installer opened. I didn't install macOS
