@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- A USB stick with an arrow for installing. Drawn on a grid of 16, so that its edges are sharp at 16, 32 and 48 pixels. -->
+  <rect id="Plug" x="5" y="0" width="6" height="6" rx="1" fill="#8a929e" />
+  <rect id="Contacts" x="6" y="2" width="1" height="2" fill="#ffffff" />
+  <rect id="Contacts" x="9" y="2" width="1" height="2" fill="#ffffff" />
+  <rect id="Body" x="4" y="5" width="8" height="11" rx="2" fill="#0067c0" />
+  <polygon id="Arrow" points="7,7 9,7 9,10 11,10 8,13 5,10 7,10" fill="#ffffff" />
+</svg>

@@ -1,0 +1,43 @@
+name: Website
+
+# Publishes the folder "site" as https://hashim1999164.github.io/MacBoot/
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+
+jobs:
+  deploy:
+    if: github.repository == 'Hashim1999164/MacBoot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5
+      - name: Tell search engines that the pages changed
+        # https://www.indexnow.org/documentation. The key isn't a secret. The file with it shows that the site is ours.
+        run: |
+          site=https://hashim1999164.github.io/MacBoot
+          key=$(basename site/????????????????????????????????.txt .txt)
+          pages=$(sed -n 's:.*<loc>\(.*\)</loc>.*:"\1":p' site/sitemap.xml | paste -sd, -)
+          curl --silent --show-error --fail-with-body --retry 3 --max-time 30 --write-out '%{http_code}\n' \
+            --header 'Content-Type: application/json; charset=utf-8' https://api.indexnow.org/indexnow --data \
+            "{\"host\":\"hashim1999164.github.io\",\"key\":\"$key\",\"keyLocation\":\"$site/$key.txt\",\"urlList\":[$pages]}"

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to create a macOS USB installer on Windows, step by step</title>
+<meta name="description" content="Step-by-step guide with pictures: download InstallAssistant.pkg from Apple, write it to a USB stick on Windows 10 or 11 with MacBoot, and start an Intel Mac from it.">
+<link rel="canonical" href="https://hashim1999164.github.io/MacBoot/guide/">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../icon.png" type="image/png" sizes="256x256">
+<link rel="stylesheet" href="../style.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="MacBoot">
+<meta property="og:title" content="How to create a macOS USB installer on Windows, step by step">
+<meta property="og:description" content="From Apple's InstallAssistant.pkg to a USB stick that an Intel Mac can start from. With pictures.">
+<meta property="og:url" content="https://hashim1999164.github.io/MacBoot/guide/">
+<meta property="og:image" content="https://hashim1999164.github.io/MacBoot/images/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="MacBoot: make a bootable macOS USB installer on Windows">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<header>
+  <a class="name" href="../"><img src="../icon.svg" width="28" height="28" alt="">MacBoot</a>
+  <nav aria-label="Pages">
+    <a href="./" aria-current="page">Guide</a>
+    <a href="../#questions">Questions</a>
+    <a href="https://github.com/Hashim1999164/MacBoot">Source code</a>
+  </nav>
+</header>
+
+<main id="content">
+<h1>How to create a macOS USB installer on Windows, step by step</h1>
+<p class="lead">Your Mac doesn't start any more, and all you have is a PC with Windows? This guide goes from Apple's installer to a USB stick for an Intel Mac, with the free program <a href="../">MacBoot</a>.</p>
+
+<div class="note">
+  <p><strong>Please read this first.</strong> MacBoot is an early test version. Steps 1 to 6 were tried in Windows 11, in a virtual PC. <strong>Step 7 wasn't:</strong> no Mac has started from one of its drives yet. If you try it, please <a href="https://github.com/Hashim1999164/MacBoot/issues/new?template=hardware-test.yml">tell what happened</a>.</p>
+</div>
+
+<h2 id="need">What you need</h2>
+<ul>
+  <li><strong>An Intel Mac.</strong> Macs with Apple silicon (M1 and later) start in a different way, and MacBoot doesn't support them.</li>
+  <li><strong>A PC with 64-bit Windows 10 or 11,</strong> and 12 to 18 GB of free space on it for Apple's installer.</li>
+  <li><strong>A USB stick</strong> with 16 GB for macOS 11 to 13, or 32 GB for macOS 14 to 26. Everything on it will be erased. External hard drives don't work, <a href="../#questions">on purpose</a>.</li>
+</ul>
+
+<h2 id="installer">1. Get Apple's installer</h2>
+<p>First find out which version of macOS your Mac can use. Then download its installer, a file named <code>InstallAssistant.pkg</code>. It's on Apple's servers, but Apple doesn't link to it. The site Mr. Macintosh keeps lists of the direct links. Take the newest one that's marked as available.</p>
+<div class="table">
+<table>
+  <thead><tr><th scope="col">macOS</th><th scope="col">Which Macs can use it</th><th scope="col">Links to the installer</th><th scope="col">USB stick</th></tr></thead>
+  <tbody>
+    <tr><td>Tahoe 26</td><td><a href="https://support.apple.com/122867">Apple's list</a></td><td><a href="https://mrmacintosh.com/macos-tahoe-full-installer-database-download-directly-from-apple/">Tahoe</a></td><td>32 GB</td></tr>
+    <tr><td>Sequoia 15</td><td><a href="https://support.apple.com/120282">Apple's list</a></td><td><a href="https://mrmacintosh.com/macos-sequoia-full-installer-database-download-directly-from-apple/">Sequoia</a></td><td>32 GB</td></tr>
+    <tr><td>Sonoma 14</td><td><a href="https://support.apple.com/105113">Apple's list</a></td><td><a href="https://mrmacintosh.com/macos-sonoma-full-installer-database-download-directly-from-apple/">Sonoma</a></td><td>32 GB</td></tr>
+    <tr><td>Ventura 13</td><td><a href="https://support.apple.com/102861">Apple's list</a></td><td><a href="https://mrmacintosh.com/macos-ventura-13-full-installer-database-download-directly-from-apple/">Ventura</a></td><td>16 GB</td></tr>
+    <tr><td>Monterey 12</td><td><a href="https://support.apple.com/103260">Apple's list</a></td><td><a href="https://mrmacintosh.com/macos-12-monterey-full-installer-database-download-directly-from-apple/">Monterey</a></td><td>16 GB</td></tr>
+    <tr><td>Big Sur 11</td><td><a href="https://support.apple.com/111980">Apple's list</a></td><td><a href="https://mrmacintosh.com/macos-big-sur-full-installer-database-download-directly-from-apple/">Big Sur</a></td><td>16 GB</td></tr>
+  </tbody>
+</table>
+</div>
+<p>That site has nothing to do with MacBoot. Whether your file is really from Apple doesn't depend on where the link was: MacBoot checks Apple's signature, and every part of the file, before it erases anything.</p>
+
+<h2 id="macboot">2. Get MacBoot</h2>
+<ol>
+  <li>Download the file <code>MacBoot-…-win-x64.zip</code> from the <a href="https://github.com/Hashim1999164/MacBoot/releases">releases</a>.</li>
+  <li>Right-click it and choose "Extract All". MacBoot doesn't start from inside the ZIP file.</li>
+  <li>Open the new folder and start <code>MacBoot.exe</code>. Nothing gets installed.</li>
+</ol>
+<p>Windows may say "Windows protected your PC", because MacBoot isn't signed with a certificate yet. Choose "More info", then "Run anyway". Do that only with the file from the page above. You can <a href="https://github.com/Hashim1999164/MacBoot/blob/main/docs/TROUBLESHOOTING.md#is-my-download-the-real-one">check your download</a> first.</p>
+
+<h2 id="choose">3. Choose the USB stick and the installer</h2>
+<ol>
+  <li>Plug in the USB stick. Copy everything from it that you still need.</li>
+  <li>Choose the stick under "1. USB device". MacBoot only lists removable USB drives. If yours is missing, <a href="https://github.com/Hashim1999164/MacBoot/blob/main/docs/TROUBLESHOOTING.md#my-usb-drive-isnt-in-the-list">this explains why</a>.</li>
+  <li>Click "Select .pkg file" and choose Apple's installer. MacBoot shows its version, and how large the drive has to be.
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="../images/window-dark.png">
+      <img class="window" src="../images/window-light.png" width="582" height="652" alt="MacBoot's window. Under 1, a USB device with 32 GB is chosen. Under 2, the installer for macOS Monterey 12.7.4. At the bottom is the button Create Installer.">
+    </picture>
+  </li>
+</ol>
+
+<h2 id="erase">4. Erase the stick</h2>
+<ol>
+  <li>Click "Create Installer". MacBoot shows the drive once more. If it's the right one, click "Erase and Continue". After that, the files on it are gone for good.
+    <img class="window" src="../images/question.png" width="582" height="652" loading="lazy" alt="MacBoot asks: Erase USB drive? It shows the name and size of the drive, and says that all files on it will be permanently deleted. The buttons are Cancel, and Erase and Continue.">
+  </li>
+  <li>Windows asks whether MacBoot may make changes to your PC, because only administrators may write a whole drive. Choose "Yes".
+    <img class="window" src="../images/permission.png" width="456" height="404" loading="lazy" alt="Windows asks: Do you want to allow this app from an unknown publisher to make changes to your device? It names MacBoot.exe. The buttons are Yes and No.">
+  </li>
+</ol>
+
+<h2 id="wait">5. Wait until it's finished</h2>
+<p>MacBoot checks the installer, prepares the drive, writes the files, and then reads everything back and compares it. How long that takes depends on your USB stick. Leave it connected, and connect the charger if it's a laptop.</p>
+<img class="window" src="../images/working.png" width="582" height="652" loading="lazy" alt="MacBoot's window while it works, with a progress bar and four steps: checking the installer, preparing the USB drive, writing installer files, checking the USB drive.">
+
+<h2 id="eject">6. Eject it</h2>
+<p>When MacBoot says "Installer created", click "Eject USB" and unplug the drive. File Explorer doesn't show it any more. That's normal, because Windows can't read drives made for a Mac.</p>
+<img class="window" src="../images/done.png" width="582" height="652" loading="lazy" alt="MacBoot's last page. It says: Installer created. MacBoot read everything back, and it's correct. The buttons are View Logs, Create Another, and Eject USB.">
+
+<h2 id="start">7. Start the Mac from it</h2>
+<p>This is how Apple <a href="https://support.apple.com/101578">describes it</a> for its own installer drives. A drive from MacBoot is built the same way, but this step is the one that nobody has tried yet.</p>
+<ol>
+  <li>Turn the Mac off, and plug the stick into the Mac itself, not into a hub.</li>
+  <li>Turn the Mac on and hold the Option (⌥) key at once. On a keyboard made for Windows, it's the Alt key. Let go when you see pictures of drives.</li>
+  <li>Choose the installer and press Return.</li>
+  <li>Choose "Install macOS", and follow what it says. The Mac needs a connection to the internet for that, because the installer gets the firmware for your model from Apple.</li>
+</ol>
+<p>Some Macs, mostly from 2018 to 2020, have <a href="https://support.apple.com/103265">Apple's T2 chip</a>. They refuse to start from USB until you allow it in <a href="https://support.apple.com/102522">Startup Security Utility</a>.</p>
+<p>Apple says that <a href="https://support.apple.com/102655">reinstalling macOS</a> doesn't remove your apps or personal data. Erasing the Mac's disk in Disk Utility does. Make a backup first if you can.</p>
+
+<h2 id="problems">If something goes wrong</h2>
+<p><a href="https://github.com/Hashim1999164/MacBoot/blob/main/docs/TROUBLESHOOTING.md">Troubleshooting</a> explains every message of MacBoot. You can also <a href="https://github.com/Hashim1999164/MacBoot/discussions">ask</a>.</p>
+</main>
+
+<footer>
+  <p>MacBoot is free software under the <a href="https://github.com/Hashim1999164/MacBoot/blob/main/LICENSE">GNU General Public License</a>, version 3 or later. It contains none of Apple's files. Apple, Mac and macOS are trademarks of Apple Inc. This project has no connection with Apple.</p>
+</footer>
+</body>
+</html>

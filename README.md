@@ -1,13 +1,46 @@
-# MacBoot
+# MacBoot: make a bootable macOS USB installer on Windows
 
-MacBoot is a Windows program that turns an official macOS installer from Apple into a bootable USB drive. No other Mac is needed. It's free and open source.
+[![Build and test](https://github.com/Hashim1999164/MacBoot/actions/workflows/ci.yml/badge.svg)](https://github.com/Hashim1999164/MacBoot/actions/workflows/ci.yml)
+
+MacBoot is a free, open-source program for Windows 10 and 11. It turns Apple's macOS installer, the file `InstallAssistant.pkg`, into a bootable USB drive for an Intel Mac. You don't need another Mac, a virtual machine or the command line.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/window-dark.png">
-  <img src="docs/images/window-light.png" width="582" alt="MacBoot's window in Windows 11. A USB drive and an installer for macOS Monterey are chosen, and a line says that this version hasn't been tested on a real Mac yet.">
+  <source media="(prefers-color-scheme: dark)" srcset="site/images/window-dark.png">
+  <img src="site/images/window-light.png" width="582" alt="MacBoot's window in Windows 11. A USB drive and an installer for macOS Monterey are chosen, and a line says that this version hasn't been tested on a real Mac yet.">
 </picture>
 
-> **MacBoot isn't ready to use.** It makes complete drives in Windows 11, but so far only on virtual USB sticks in a virtual PC, and no Mac has started from one of its drives.
+> **This is an early test version.** It makes complete drives in Windows 11, and every file on them is the same as in Apple's package. But so far that was only tried with virtual USB sticks in a virtual PC, and no Mac has started from one of its drives yet. [You can help to find out.](#help)
+
+**[Download](https://github.com/Hashim1999164/MacBoot/releases)** · **[Step-by-step guide](https://hashim1999164.github.io/MacBoot/guide/)** · **[Troubleshooting](docs/TROUBLESHOOTING.md)** · **[Questions](#questions)**
+
+## Download
+
+1. Get `MacBoot-…-win-x64.zip` from the [releases](https://github.com/Hashim1999164/MacBoot/releases).
+2. Right-click it and choose "Extract All".
+3. Open the folder and start `MacBoot.exe`. Nothing gets installed.
+
+Windows will warn you, because MacBoot isn't signed with a certificate yet. If it says "Windows protected your PC", choose "More info", then "Run anyway". Do that only with a file from the page above. [This is how to check it.](docs/TROUBLESHOOTING.md#is-my-download-the-real-one)
+
+## How to make a macOS USB installer on Windows
+
+1. **Get Apple's installer.** It's a file named `InstallAssistant.pkg` with 12 to 18 GB. MacBoot can't download it by itself yet. Mr. Macintosh has lists of direct links to Apple's servers, for [Sonoma](https://mrmacintosh.com/macos-sonoma-full-installer-database-download-directly-from-apple/), [Sequoia](https://mrmacintosh.com/macos-sequoia-full-installer-database-download-directly-from-apple/), [Tahoe](https://mrmacintosh.com/macos-tahoe-full-installer-database-download-directly-from-apple/) and others. MacBoot checks Apple's signature on the file, wherever you got it.
+2. **Plug in a USB drive** with at least 16 GB for macOS 11 to 13, or 32 GB for macOS 14 to 26. Everything on it will be erased.
+3. **Start MacBoot, choose the drive and the file, and click "Create Installer".** MacBoot shows you the drive once more before it erases anything. Then Windows asks for permission.
+4. **Wait until it says "Installer created",** and eject the drive. MacBoot has read everything back by then and compared it.
+5. **Start the Mac from it:** plug the drive in, turn the Mac on and hold the Option (⌥) key. On Macs from 2018 to 2020 you may have to [allow starting from USB](https://support.apple.com/102522) first.
+
+The [step-by-step guide](https://hashim1999164.github.io/MacBoot/guide/) has pictures of every step.
+
+## Which versions of macOS
+
+| macOS | Intel Mac | USB drive |
+| --- | --- | --- |
+| Big Sur 11, Monterey 12, Ventura 13 | experimental | 16 GB |
+| Sonoma 14, Sequoia 15, Tahoe 26 | experimental | 32 GB |
+| Golden Gate 27 | not possible, because Apple no longer supports Intel Macs | |
+| High Sierra 10.13, Mojave 10.14, Catalina 10.15 | not yet | |
+
+"Experimental" means that everything is built, but nobody has started a Mac from it yet. Macs with Apple silicon (M1 and later) aren't supported. [Compatibility](docs/COMPATIBILITY.md) has the details, and every result on real hardware.
 
 ## What works
 
@@ -20,9 +53,8 @@ MacBoot is a Windows program that turns an official macOS installer from Apple i
 | Read everything back and compare it | tested with the same installer |
 | Find USB drives on Windows, refuse all others, write to them | tested in Windows 11, in a virtual PC with virtual USB sticks |
 | The window: choose a drive and an installer, erase, follow the progress, cancel, eject | tested in Windows 11, in a virtual PC with virtual USB sticks |
+| Start a Mac from the drive | **not tested yet** |
 | Download from Apple | not built yet |
-
-[Compatibility](docs/COMPATIBILITY.md) lists every macOS version. None is called Supported before a real Mac has started from its drive.
 
 ## How it keeps your disks safe
 
@@ -31,11 +63,37 @@ MacBoot is a Windows program that turns an official macOS installer from Apple i
 - It never picks a drive for you, and shows name and size before it erases one.
 - It checks that it's still the same drive right before the first write.
 
-## What it does with your data
+## Questions
 
-MacBoot sends nothing to anybody. It has no accounts, no statistics and no ads, and it keeps Windows from sending a report to Microsoft if it should ever crash.
+**Can I really make a macOS installer without a Mac?**
+Yes, that's what MacBoot is for. Apple's own tool, `createinstallmedia`, only runs on macOS, and Windows can't write the kind of volume that a Mac installer needs (HFS+). MacBoot writes it by itself. What's still missing is the proof that a real Mac starts from the result.
 
-It writes a log for each time it's started, and keeps the last ten in `%LOCALAPPDATA%\MacBoot\logs`. They stay on the PC and contain no serial numbers and no folder names.
+**Does it work for Macs with an M1 chip or later?**
+No. They start in a different way. MacBoot is for Intel Macs.
+
+**Can I install macOS on an ordinary PC with it?**
+No. The drive is Apple's own installer for Macs, and Apple's licence only allows macOS on Apple's computers.
+
+**Is it like Rufus?**
+The idea is the same: one small window that makes a bootable USB drive. Rufus is made for Windows and Linux, MacBoot only for macOS. The two projects have no connection.
+
+**Can't I just write a disk image to the drive?**
+Only if you have an image of a finished installer drive, and Apple doesn't offer one. Its download is a package that first has to be unpacked and put together. MacBoot does that.
+
+**Why doesn't MacBoot show my external hard drive?**
+On purpose. People keep their files on those, and Windows can't tell an empty one from the one with the backups. Use a USB stick.
+
+**Windows doesn't show the finished drive. Is it broken?**
+No. Windows can't read drives made for a Mac. MacBoot read everything back and compared it before it said "Installer created".
+
+**What does it cost, and what does it know about me?**
+Nothing, and nothing. MacBoot has no accounts, no ads and no statistics, and it sends nothing to anybody. It even keeps Windows from sending a report to Microsoft if it should crash. It writes a log each time it's started and keeps the last ten in `%LOCALAPPDATA%\MacBoot\logs`. They stay on the PC and contain no serial numbers and no folder names.
+
+## Help
+
+The most useful thing you can do needs no programming: **make a drive, try it on an Intel Mac, and [tell what happened](https://github.com/Hashim1999164/MacBoot/issues/new?template=hardware-test.yml)**, also if it didn't work. Results from Windows 10, from ordinary PCs and with real USB sticks are missing too.
+
+Do you want to change something? [Contributing](CONTRIBUTING.md) explains how, and which rules every change has to follow. If you found a way to make MacBoot erase the wrong drive, please [report it privately](SECURITY.md).
 
 ## Building it
 
@@ -49,29 +107,28 @@ dotnet build
 dotnet test
 ```
 
-This makes the program for 64-bit Windows 10 and 11:
+This makes the program for 64-bit Windows 10 and 11, with everything it needs in one folder:
 
 ```bash
 dotnet publish src/MacBoot.UI -c Release -r win-x64 -o artifacts/win-x64
 ```
 
-Copy the whole folder to a PC and start `MacBoot.exe`. Nothing has to be installed. The two DLLs have to stay next to it. When it's about to write a drive, Windows asks for permission in the name of an "unknown publisher", because MacBoot isn't signed yet.
-
 ## Documents
 
 | | |
 | --- | --- |
+| [Troubleshooting](docs/TROUBLESHOOTING.md) | what every message means, and what to do |
+| [Compatibility](docs/COMPATIBILITY.md) | macOS versions, Macs, and results on real hardware |
+| [Changes](CHANGELOG.md) | what's new in each version |
 | [Specification](docs/SPEC.md) | what MacBoot is meant to be |
 | [Feasibility](docs/FEASIBILITY.md) | how an installer drive works, what is proven and what isn't |
-| [Compatibility](docs/COMPATIBILITY.md) | macOS versions, Macs, and results on real hardware |
 | [Architecture](docs/ARCHITECTURE.md) | how the program is built |
 | [Filesystems](docs/FILESYSTEMS.md) | what exactly is written to a drive |
 | [Testing](docs/TESTING.md) | how to test, and what each test can't prove |
-| [Contributing](CONTRIBUTING.md) | how to help |
-| [Rules](CLAUDE.md) | what every change has to follow |
+| [Contributing](CONTRIBUTING.md), [Rules](CLAUDE.md) | how to help, and what every change has to follow |
 
 ## Licence
 
-MacBoot is licensed under the [GNU General Public License, version 3 or later](LICENSE). [Third-party notices](THIRD-PARTY-NOTICES.md) lists the work of others that it uses.
+MacBoot is licensed under the [GNU General Public License, version 3 or later](LICENSE), with one [additional permission](ADDITIONAL-PERMISSION.md). [Third-party notices](THIRD-PARTY-NOTICES.md) lists the work of others that it uses.
 
 MacBoot contains none of Apple's files. The macOS installers belong to Apple and stay under Apple's licence. Apple, Mac and macOS are trademarks of Apple Inc. This project has no connection with Apple.
