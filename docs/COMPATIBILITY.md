@@ -15,14 +15,14 @@
 | --- | --- | --- | --- | --- |
 | High Sierra 10.13, Mojave 10.14, Catalina 10.15 | | Unsupported | | Apple offers these as about eleven loose files, not as one package |
 | Big Sur 11 | 11.7.11 (20G1443) | Experimental | 16 GB | |
-| Monterey 12 | 12.7.6 (21H1320) | Experimental | 16 GB | first candidate for a real test |
+| Monterey 12 | 12.7.4 (21H1123), 12.7.6 (21H1320) | Experimental | 16 GB | the whole job was tested with 12.7.4, into an image file |
 | Ventura 13 | 13.7.8 (22H730) | Experimental | 16 GB | |
 | Sonoma 14 | 14.8.10 (23J643) | Experimental | 32 GB | |
 | Sequoia 15 | 15.8.5 (24H350) | Experimental | 32 GB | |
 | Tahoe 26 | 26.7.5 (25G450) | Experimental | 32 GB | |
 | Golden Gate 27 | 27.3.1 (26C91) | Unsupported | | Apple's installer has no startup files for Intel Macs |
 
-For every version marked Experimental, the package named in the table was recognised, Apple's signature on it was checked, its app was unpacked, and its startup files were compared with Apple's signed boot manifest. For 11.7.11, 15.8.5 and 26.7.5, Apple's own tools also checked an image with everything except the recovery system and the copy of the package.
+For every version marked Experimental, the package named in the table was recognised, Apple's signature on it was checked, its app was unpacked, and its startup files were compared with Apple's signed boot manifest. For 11.7.11, 15.8.5 and 26.7.5, Apple's own tools also checked an image with everything except the recovery system and the copy of the package. For 12.7.4, the Windows program did the whole job under Wine, into an image file, and every file on it is the same as in Apple's package.
 
 Two things a drive can't change:
 

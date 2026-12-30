@@ -72,6 +72,7 @@ HFS+ counts seconds from 1904 to 2040 in UTC. All four times of a file are set t
 
 ## How it was checked
 
-- `fsck_hfs -fn`, `fsck_msdos -n`, mounting on macOS, `bless --info` and `codesign --verify --deep --no-strict` accept image files with the real contents of 11.7.11, 15.8.5 and 26.7.5. Those images left out the recovery system and the copy of the package. `tools/check-image.sh` runs these checks.
+- `fsck_hfs -fn`, `fsck_msdos -n`, mounting on macOS, `bless --info` and `codesign --verify --deep --no-strict` accept image files with the real contents of 11.7.11, 15.8.5 and 26.7.5. Those images left out the recovery system and the copy of the package. They also accept a complete one for a 62 GB drive, made from 12.7.4. `tools/check-image.sh` runs these checks.
+- `tools/compare-image.py` reads that complete image through macOS's own HFS+ driver. The contents of every file are the same as in Apple's package. In the app, so are the rights and the owner of every file, folder and link.
 - `codesign` in its default, stricter mode refuses the app, and it refuses the same app unpacked with Apple's own `cpio` in the same way.
 - [DiscUtils](https://github.com/LTRData/DiscUtils), written by other people, reads the volumes in MacBoot's automated tests.

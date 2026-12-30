@@ -10,9 +10,9 @@ MacBoot is a Windows program that turns an official macOS installer from Apple i
 | --- | --- |
 | Recognise Apple's installers for macOS 11 to 27, read version and build, check Apple's signature | tested with Apple's real files |
 | Unpack the installer app and the startup files for macOS 11 to 26 on Intel Macs | tested with Apple's real files |
-| Unpack the recovery system that a Mac starts from | tested with small images made for the purpose |
-| Write the drive: partition table, FAT32, HFS+, startup files | tested with image files, which Apple's own tools accept |
-| Read everything back and compare it | tested with drives made in memory |
+| Unpack the recovery system that a Mac starts from | tested with Apple's real one for Monterey |
+| Write the drive: partition table, FAT32, HFS+, startup files | tested with a complete Monterey installer, written into an image file. Apple's own tools accept it |
+| Read everything back and compare it | tested with the same image file |
 | Find USB drives on Windows, refuse all others, write to them | tested against a make-believe Windows only |
 | Download from Apple | not built yet |
 | The window | not built yet |

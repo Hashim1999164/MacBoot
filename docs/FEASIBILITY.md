@@ -12,12 +12,12 @@ Every step has been built, and none needs Apple's tools, a second Mac, a driver 
 | --- | --- | --- | --- |
 | Tell a macOS installer from any other file, read its version and build | yes | all seven current installers, 11.7.11 to 27.3.1 | |
 | Check that Apple signed the package | yes | the same seven | |
-| Check the whole package against Apple's checksums | yes | small packages made for the tests | a real one of 12 to 18 GB |
+| Check the whole package against Apple's checksums | yes | all 12.4 GB of Monterey 12.7.4; copies of it with one changed bit, cut short, or with something added are refused | the larger versions |
 | Unpack the installer app | yes | the real app of all seven; for three of them, Python unpacks the same bytes and Apple's `codesign` accepts the result | |
 | Pick the right startup files | yes | six Intel versions; every file matches Apple's signed boot manifest | |
-| Unpack the recovery system | yes | small images made for the tests; the start and end of Apple's real ones | a complete real one |
-| Write the partition table, FAT32 and HFS+ | yes | image files with real contents; `fsck_hfs`, `fsck_msdos`, `bless` and macOS itself accept them | a full-size image |
-| Read the finished drive back and compare it | yes | drives made in memory | a full-size image |
+| Unpack the recovery system | yes | the complete one of Monterey 12.7.4: it matches Apple's 107 checksums, and `hdiutil` accepts it; of the others, the start and the end | the other versions |
+| Write the partition table, FAT32 and HFS+ | yes | an image of a 62 GB drive with all of Monterey 12.7.4, written by the Windows program under Wine; `fsck_hfs`, `fsck_msdos`, `bless` and macOS itself accept it, and every file is the same as in Apple's package | a real drive |
+| Read the finished drive back and compare it | yes | the same image; a single changed bit is found | a real drive |
 | Find USB drives and refuse the wrong ones | yes | a make-believe Windows with hand-written answers | real Windows |
 | Write to a USB drive on Windows | yes | the same make-believe Windows | real Windows and a real drive |
 | Run the disk work in a second process with administrator rights | yes | a real second process under Wine | Windows asking for permission |
@@ -145,6 +145,7 @@ In short: every format has tests with small files made for the purpose, a second
 | Does Windows let the last sectors of a USB drive be overwritten? Rufus notes that it sometimes doesn't. | first write on real Windows |
 | Does Windows change anything on the drive once its partition table is there? | the check at the end runs before Windows gets the drive back; compare again later |
 | What happens with BitLocker To Go, controlled folder access and antivirus programs? | tests on real Windows |
+| Does Windows offer to format a finished drive when it's plugged in again? Windows can't read HFS+, and one click on "Format" would destroy the installer. | plug one into real Windows |
 
 ## Sources
 

@@ -48,10 +48,14 @@ dotnet run --project tools/MacBoot.Lab -- identify InstallAssistant.pkg
 dotnet run -c Release --project tools/MacBoot.Lab -- image InstallAssistant.pkg installer.img 16000000000
 ```
 
-The second command does everything that MacBoot does with a drive, and then checks the result. On a Mac, Apple's tools can check it as well:
+The second command does everything that MacBoot does with a drive, and then checks the result. On a Mac, there are two more checks, and neither uses any code of MacBoot. The first asks Apple's own tools whether the image is in order. The second compares every file on it with the package:
 
 ```bash
 tools/check-image.sh installer.img
+```
+
+```bash
+python3 -I tools/compare-image.py installer.img InstallAssistant.pkg
 ```
 
 Never put a package or an image into the repository.
@@ -65,7 +69,11 @@ Never put a package or an image into the repository.
 | 30 December 2026 | `startup` on the six Intel versions | every startup file matches Apple's signed manifest |
 | 30 December 2026 | `partial` images of 11.7.11, 15.8.5 and 26.7.5, checked with `fsck_hfs`, `fsck_msdos`, `bless`, `codesign` on macOS 27.2.1 | all accepted |
 | 30 December 2026 | `MacBoot.Storage.Tests` and `MacBoot.Installer.Tests` as Windows programs under Wine 11.23 | all pass, listing disks is skipped |
-| | `image` with a complete package | **not done yet** |
+| 30 December 2026 | `image` with all of Monterey 12.7.4 (12.4 GB) for a drive of 62,026,416,128 bytes, as a Windows program under Wine 11.23 on an M1 Pro | finished in 3 min 54 s: 53 s to check the package, 122 s to write, 57 s to read back. It never used more than 192 MB of memory |
+| 30 December 2026 | that image with `check-image.sh` and `compare-image.py` on macOS 27.2.1 | accepted; every file is the same as in Apple's package |
+| 30 December 2026 | the same package with one bit changed in the middle or near the end, 1 MB cut off, 4 KB added, or one bit changed in its last 512 bytes | refused every time, before any drive was opened |
+| 30 December 2026 | that package with a drive of 14,000,000,000 bytes | refused, nothing written |
+| 30 December 2026 | `verify` on that image with one bit changed | found |
 | | anything on a real Windows PC or a real USB drive | **not done yet** |
 
 ## On Windows
@@ -131,6 +139,7 @@ Everything on the drive is lost. Use one that holds nothing you need, and unplug
 8. Try a stick that's locked with BitLocker To Go. MacBoot may refuse it, but the message has to help.
 9. On a laptop on battery, start writing and don't touch it for longer than the time after which it goes to sleep. Whatever happens, MacBoot must not say that the drive is finished when it isn't.
 10. Try it on a PC with an empty card reader and an empty DVD drive. MacBoot mustn't refuse to work because of them.
+11. Plug a finished drive into Windows again. If Windows offers to format it, MacBoot's last screen has to warn about that.
 
 ## Testing on a real Mac
 
