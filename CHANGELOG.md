@@ -14,6 +14,12 @@
 - MacBoot no longer calls macOS 27 experimental.
 - macOS 11 to 26 stay experimental, and so do all versions on Intel Macs. They're made the same way, but nobody has started a Mac from one yet.
 
+**Tested:** the list, and a part of a download with a pause, in the real window on Windows with Apple's servers. A download of macOS 27.3.1 that was damaged and interrupted on purpose, and came out the same as the original. A complete drive with macOS 27.3.1 in Windows 11, in a virtual PC: every file is the same as in Apple's package.
+
+**Not tested:** a complete download from zero, starting an Intel Mac, and starting any Mac with macOS 11 to 26.
+
+**Not possible yet:** macOS 10.15 and older, because Apple packs them differently.
+
 ## 0.2.0
 
 **macOS 27 Golden Gate, and Macs with Apple silicon.** It's still a test version: no Mac has started from one of its drives yet.

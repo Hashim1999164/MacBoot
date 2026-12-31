@@ -105,6 +105,9 @@ Never put a package or an image into the repository.
 | 31 December 2026 | macOS 27 onto a real USB stick, with MacBoot 0.2.0 on an old Windows laptop, then a MacBook Air (M1) started from it | the installer opened and installed macOS 27 onto a new partition, which works. Reported by the project's owner |
 | 31 December 2026 | `catalog` with Apple's servers, on an M1 Pro | 31 installers, from 11.7.10 to 27.3.1, in 4.8 s |
 | 31 December 2026 | `download` of 27.3.1 from Apple's servers, starting from a copy with 25 damaged pieces and the end cut off, stopped after 25 s and continued | kept the 1689 good pieces of 1718, got the others, and the result is the same as the original |
+| 31 December 2026 | `window-test.ps1` on GitHub's Windows (build 26100, x64) with Apple's servers | 31 installers in the list; 1.8 GB of Ventura 13.7.8 at up to 267 MB per second, with a pause after 161 of 1164 pieces, from where it went on |
+| 31 December 2026 | all of Golden Gate 27.3.1 onto a virtual stick, with the window of 0.3.0, by Windows 11 | accepted by `check-image.sh`, and with `compare-image.py`, everything is the same as in Apple's package |
+| | a complete download from zero | **not done yet** |
 | | an Intel Mac, macOS 11 to 26 on any Mac, Windows 10 for certain | **not done yet** |
 
 ## On Windows
