@@ -1,20 +1,17 @@
 using System.Diagnostics;
 using MacBoot.Core;
-using MacBoot.Downloader;
 using MacBoot.Installer;
 
 namespace MacBoot.Lab;
 
 /// <summary>Prints a line for every tenth of a stage.</summary>
-internal sealed class ConsoleProgress(Stopwatch watch) : IProgress<BuildProgress>, IProgress<DownloadProgress>
+internal sealed partial class ConsoleProgress(Stopwatch watch) : IProgress<BuildProgress>
 {
     private readonly Lock _lock = new();
     private Enum? _stage;
     private long _tenth;
 
     public void Report(BuildProgress value) => Report(value.Stage, value.Done, value.Total);
-
-    public void Report(DownloadProgress value) => Report(value.Stage, value.Done, value.Total);
 
     private void Report(Enum stage, long done, long total)
     {
