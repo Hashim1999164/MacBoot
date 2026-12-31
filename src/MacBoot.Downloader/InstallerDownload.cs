@@ -176,7 +176,8 @@ public sealed class InstallerDownload(AppleServer server, Func<string, (long Fre
                 await server.ReadPieceAsync(address, piece.Start, buffer.AsMemory(0, piece.Size), meter.Add, cancel);
                 if (piece.Matches(buffer))
                 {
-                    await RandomAccess.WriteAsync(file, buffer.AsMemory(0, piece.Size), piece.Start, cancel);
+                    // It's complete and counted, so it's also saved when somebody stops the download right now.
+                    await RandomAccess.WriteAsync(file, buffer.AsMemory(0, piece.Size), piece.Start, CancellationToken.None);
                     return;
                 }
 

@@ -60,6 +60,37 @@ public sealed class DownloadTests : IDisposable
     }
 
     [Fact]
+    public async Task A_piece_that_arrived_as_the_download_was_stopped_is_kept()
+    {
+        using var stop = new CancellationTokenSource();
+        _apple.Before = async (request, cancel) =>
+        {
+            if (request.Headers.Range?.Ranges.Single().From is not { } from)
+            {
+                return null;
+            }
+
+            if (from != 5_000)
+            {
+                await Task.Delay(from < 5_000 ? 0 : Timeout.Infinite, cancel);
+                return null;
+            }
+
+            var answer = FakeApple.Piece(_package, 5_000, 5_999);
+            var content = new StreamContent(new LastByte(_package[5_000..6_000], stop.Cancel));
+            content.Headers.ContentRange = answer.Content.Headers.ContentRange;
+            answer.Content = content;
+            return answer;
+        };
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => RunAsync(stop.Token));
+        var there = Pieces(File.ReadAllBytes(Part)).ToHashSet();
+        Assert.Contains(5_000, there);
+
+        // And what was reported at the end is what's in the file.
+        Assert.Equal(there.Count * 1000L, _reports.All[^1].Done);
+    }
+
+    [Fact]
     public async Task What_is_wrong_in_an_unfinished_file_is_downloaded_again()
     {
         var part = _package[..15_300];
@@ -244,6 +275,21 @@ public sealed class DownloadTests : IDisposable
     {
         using var server = new AppleServer(_apple, pauses ?? AtOnce);
         return await new InstallerDownload(server, _ => _drive).RunAsync(installer, folder ?? _folder, _reports, cancel);
+    }
+
+    /// <summary>Calls somebody at the moment when the last byte is read.</summary>
+    private sealed class LastByte(byte[] bytes, Action read) : MemoryStream(bytes)
+    {
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            var count = await base.ReadAsync(buffer, cancellationToken);
+            if (count > 0 && Position == Length)
+            {
+                read();
+            }
+
+            return count;
+        }
     }
 
     private sealed class Reports : IProgress<DownloadProgress>
