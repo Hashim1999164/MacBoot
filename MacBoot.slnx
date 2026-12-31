@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/MacBoot.Core/MacBoot.Core.csproj" />
+    <Project Path="src/MacBoot.Downloader/MacBoot.Downloader.csproj" />
     <Project Path="src/MacBoot.Filesystems/MacBoot.Filesystems.csproj" />
     <Project Path="src/MacBoot.Installer/MacBoot.Installer.csproj" />
     <Project Path="src/MacBoot.Packages/MacBoot.Packages.csproj" />
@@ -10,6 +11,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MacBoot.Core.Tests/MacBoot.Core.Tests.csproj" />
+    <Project Path="tests/MacBoot.Downloader.Tests/MacBoot.Downloader.Tests.csproj" />
     <Project Path="tests/MacBoot.Filesystems.Tests/MacBoot.Filesystems.Tests.csproj" />
     <Project Path="tests/MacBoot.Installer.Tests/MacBoot.Installer.Tests.csproj" />
     <Project Path="tests/MacBoot.Packages.Tests/MacBoot.Packages.Tests.csproj" />

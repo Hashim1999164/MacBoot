@@ -179,7 +179,7 @@ public class WindowTests
         });
 
         // All of them but the open list and the short question about stopping.
-        Assert.Equal(13, scrolled.Count);
+        Assert.Equal(19, scrolled.Count);
 
         static void Press(Window window, PhysicalKey key, int times = 1)
         {
@@ -320,13 +320,15 @@ public class WindowTests
     }
 
     [AvaloniaFact]
-    public async Task What_does_not_work_yet_is_disabled_and_says_so()
+    public async Task Nothing_is_asked_of_Apple_before_the_user_wants_it()
     {
         using var screen = new Screen();
-        await screen.ShowAsync();
-        var download = Screen.Everything(screen.Window).OfType<Button>().Single(button => Screen.NameOf(button) == "Download from Apple");
-        Assert.False(download.IsEffectivelyEnabled);
-        Assert.Contains("MacBoot can't download installers yet.", Screen.TextIn(screen.Window), StringComparison.Ordinal);
+        screen.UseFolder();
+        await screen.GetReadyAsync();
+        Assert.Empty(screen.Apple.Requests);
+        screen.Click("Download from Apple");
+        await Screen.Until(() => !screen.Model.Catalog.IsLoading);
+        Assert.NotEmpty(screen.Apple.Requests);
     }
 
     [AvaloniaTheory]

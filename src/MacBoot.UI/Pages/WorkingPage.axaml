@@ -13,6 +13,7 @@
           <TextBlock Classes="help" Text="{Binding Detail}" AutomationProperties.LiveSetting="Polite" />
           <TextBlock Classes="help" Text="{Binding Amount, StringFormat=' · {0}'}" IsVisible="{Binding !IsIndeterminate}" />
         </WrapPanel>
+        <TextBlock Classes="help" Margin="0,4,0,0" Text="{Binding Time}" IsVisible="{Binding Time, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <Border Classes="divider" Margin="0,18" />
         <ItemsControl ItemsSource="{Binding Steps}">
           <ItemsControl.ItemTemplate>

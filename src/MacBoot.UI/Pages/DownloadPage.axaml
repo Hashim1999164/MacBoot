@@ -1,0 +1,36 @@
+<UserControl x:Class="MacBoot.UI.Pages.DownloadPage" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="using:MacBoot.UI"
+             x:DataType="ui:DownloadModel">
+  <Grid RowDefinitions="*,Auto,Auto">
+    <ScrollViewer>
+      <StackPanel Margin="24,20,24,18">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <TextBlock Classes="page heading" Text="{Binding Title}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
+          <TextBlock Grid.Column="1" Classes="heading" Text="{Binding Percent}" />
+        </Grid>
+        <ProgressBar Margin="0,10,0,8" Maximum="1" Value="{Binding Fraction}" IsIndeterminate="{Binding IsIndeterminate}" AutomationProperties.Name="Progress of the download" />
+        <!-- A screen reader says this whenever it changes. The numbers change all the time, so they're by themselves. -->
+        <TextBlock Classes="help" Text="{Binding Detail}" AutomationProperties.LiveSetting="Polite" />
+        <TextBlock Classes="help" Margin="0,4,0,0" Text="{Binding Amount}" />
+        <TextBlock Classes="help" Margin="0,4,0,0" Text="{Binding Time}" />
+        <Grid Margin="0,14,0,0" ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <ui:LineIcon Classes="small error" VerticalAlignment="Top" Margin="0,1" Data="{StaticResource Icon.CircleX}" />
+          <StackPanel Grid.Column="1" Spacing="2">
+            <TextBlock Classes="error" FontSize="13" TextWrapping="Wrap" Text="{Binding Problem?.What}" AutomationProperties.LiveSetting="Assertive" />
+            <TextBlock Classes="help" Text="{Binding Problem?.Why}" />
+            <TextBlock Classes="help" Text="{Binding Problem?.Fix}" />
+          </StackPanel>
+        </Grid>
+        <Border Classes="divider" Margin="0,18" />
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <ui:LineIcon Classes="small muted" VerticalAlignment="Top" Data="{StaticResource Icon.Info}" />
+          <TextBlock Grid.Column="1" Classes="help" Text="{Binding FolderNote}" />
+        </Grid>
+      </StackPanel>
+    </ScrollViewer>
+    <Border Grid.Row="1" Classes="divider" />
+    <UniformGrid Grid.Row="2" Margin="24,16" Rows="1" ColumnSpacing="8">
+      <Button Content="Back" IsEnabled="{Binding !IsStopping}" Click="OnBack" />
+      <Button Classes.primary="{Binding !IsRunning}" Content="{Binding Switch}" IsEnabled="{Binding !IsStopping}" Click="OnSwitch" />
+    </UniformGrid>
+  </Grid>
+</UserControl>

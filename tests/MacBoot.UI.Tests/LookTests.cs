@@ -33,7 +33,7 @@ public class LookTests
         Application.Current!.RequestedThemeVariant = theme == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light;
         var stops = new List<string>();
         await Tour.RunAsync(Look, isSmall ? (Smallest.Width, Smallest.Height) : null);
-        Assert.Equal(15, stops.Distinct().Count());
+        Assert.Equal(21, stops.Distinct().Count());
 
         void Look(string name, Window window)
         {
@@ -97,14 +97,20 @@ public class LookTests
             do
             {
                 Assert.True(Screen.MissingFrame(window) is null, $"{page}: {Screen.MissingFrame(window)}");
-                seen.Add(Screen.NameOf(focused)!);
+                var name = Screen.NameOf(focused)!;
+                if (!name.StartsWith("Save in ", StringComparison.Ordinal))
+                {
+                    seen.Add(name);
+                }
+
                 Press(window, PhysicalKey.Tab);
                 focused = Focus(window);
             }
             while (focused != first);
         });
         string[] all = ["View logs", "Look for USB drives again", "USB device", "Select .pkg file", "macOS Test 12.7.4", "Create Installer", "Cancel", "Erase and Continue",
-            "Cancel operation", "Keep Going", "Stop", "View Logs", "Create Another", "Eject USB", "Back"];
+            "Cancel operation", "Keep Going", "Stop", "View Logs", "Create Another", "Eject USB", "Back",
+            "Download from Apple", "Try Again", "Show older versions", "Pause", "Continue", .. Tour.Offers];
         Assert.Equal(all.Order(StringComparer.Ordinal), seen.Order(StringComparer.Ordinal));
 
         static void Press(Window window, PhysicalKey key)

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/MacBoot.Downloader/MacBoot.Downloader.csproj" />
+  </ItemGroup>
+</Project>

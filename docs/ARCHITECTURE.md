@@ -16,6 +16,8 @@ MacBoot.Packages                  |               |
 MacBoot.Filesystems --------> MacBoot.Core <------'
 ```
 
+`MacBoot.Downloader` stands beside them. The window uses it, and it uses Packages and Core.
+
 The window also uses Packages, Storage and Core itself: to look into the file that the user picks, and to list the drives.
 
 | Project | What it does | What it must not do |
@@ -26,9 +28,16 @@ The window also uses Packages, Storage and Core itself: to look into the file th
 | `Verification` | Reads a finished drive and compares it with what should be on it | trust the code that wrote it |
 | `Storage` | The only project that talks to disks, and to Windows directly. Windows only. | know what's being written |
 | `Installer` | Puts it all together: what goes on a drive, in which order, and the process with administrator rights | |
+| `Downloader` | Apple's list of installers, and the download. The only project that uses the network. | talk to anybody but Apple |
 | `UI` | The window, and the program itself. Windows only. | contain any disk, package or network logic |
 
-Catalog and Downloader follow when there is code for them.
+## The download
+
+- **`AppleServer`** is the only code that uses the network. It accepts HTTPS addresses below `apple.com` and follows no redirection, so an address in a file can't lead anywhere else.
+- **`AppleCatalog`** reads Apple's catalog and keeps the products with an `InstallAssistant.pkg`. Name, version and build come from Apple's description of each one. Nothing about versions is written into MacBoot.
+- **`InstallerDownload`** gets six pieces at once. Apple publishes a list of SHA-256 checksums for pieces of 10 MiB, and a piece only counts when it matches. The file is named `.part` until all of them do. To go on after an interruption, MacBoot reads the `.part` file and compares its pieces again. So there's no separate note about the progress that could be wrong.
+
+The window measures elapsed time, and works out the remaining time from the last 20 seconds. As long as it doesn't know, it doesn't say.
 
 ## From package to drive
 

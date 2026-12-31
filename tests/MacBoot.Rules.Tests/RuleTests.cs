@@ -79,7 +79,10 @@ public class RuleTests
     [Fact]
     public void Rule_2_1_Nothing_is_faked()
     {
-        Source.Forbid(Source.Code, @"Task\.Delay|Thread\.Sleep", "Waiting must not imitate work.");
+        Source.Forbid(Source.Code, @"Task\.Delay|Thread\.Sleep", "Waiting must not imitate work.", "AppleServer.cs");
+
+        // The one real reason to wait: after a failed connection, before the next try.
+        Assert.Equal("Task.Delay(_pauses[attempt], cancel)", Assert.Single(Regex.Matches(Source.Code.Single(file => file.Name == "AppleServer.cs").Statements, @"Task\.Delay[^;]*?\)|Thread\.Sleep[^;]*")).Value);
         Source.Forbid(Source.App, @"(?i)\b(mock|fake|dummy|stub|simulat\w*|placeholder data|todo|fixme|hack|lorem)\b", "No pretend parts and no unfinished ones.");
         Source.Forbid(Source.Code, "NotImplementedException", "What doesn't work yet isn't in the app.");
         Source.Forbid(Source.Code, @"new Random\(|Random\.Shared", "Numbers shown to the user are measured.");
@@ -155,10 +158,11 @@ public class RuleTests
             ["Core"] = [],
             ["Filesystems"] = ["Core"],
             ["Packages"] = ["Core", "Filesystems"],
+            ["Downloader"] = ["Core", "Packages"],
             ["Storage"] = ["Core"],
             ["Verification"] = ["Core", "Filesystems"],
             ["Installer"] = ["Core", "Filesystems", "Packages", "Storage", "Verification"],
-            ["UI"] = ["Core", "Installer", "Packages", "Storage"],
+            ["UI"] = ["Core", "Downloader", "Installer", "Packages", "Storage"],
         };
         foreach (var project in Source.App.Where(file => file.Name.EndsWith(".csproj", StringComparison.Ordinal)))
         {
@@ -223,8 +227,8 @@ public class RuleTests
         // The same goes for these, which are at the top of every file of the window.
         string[] names = ["https://github.com/avaloniaui", "http://schemas.microsoft.com/winfx/2006/xaml"];
         Assert.All(Source.Views.SelectMany(file => Regex.Matches(file.Statements, @"(?i)\b(https?|ftp|wss?)://[^\s""<>]+")), address => Assert.Contains(address.Value, names));
-        Source.Forbid(Source.Code, @"HttpClient|WebClient|HttpWebRequest|TcpClient|Socket\(", "The network is used by the catalog and the downloader only.",
-            "src/MacBoot.Catalog/", "src/MacBoot.Downloader/");
+        Source.Forbid(Source.Code, @"HttpClient|WebClient|HttpWebRequest|TcpClient|Socket\(", "The network is used by the class that asks nobody but Apple.",
+            "AppleServer.cs");
         Source.Forbid(Source.Code, @"ServerCertificateCustomValidation|DangerousAccept|RemoteCertificateValidation", "Certificates are always checked.");
     }
 

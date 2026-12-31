@@ -1,4 +1,5 @@
 using MacBoot.Core;
+using MacBoot.Downloader;
 using MacBoot.Installer;
 using MacBoot.Packages;
 using MacBoot.Storage;
@@ -13,20 +14,24 @@ internal sealed class MainModel : Observable
 {
     private readonly ConnectedDrives _connected;
     private readonly CreateInstaller _create;
+    private readonly Downloads _downloads;
     private HeldDrive? _held;
 
     /// <summary>Set when it was MacBoot itself that stopped the job.</summary>
     private MacBootException? _reason;
 
-    public MainModel(ConnectedDrives connected, Func<string, MacInstallerPackage> open, CreateInstaller create)
+    public MainModel(ConnectedDrives connected, Func<string, MacInstallerPackage> open, CreateInstaller create, Downloads downloads)
     {
-        (_connected, _create) = (connected, create);
+        (_connected, _create, _downloads) = (connected, create, downloads);
         Page = Choose = new ChooseModel(connected, open);
+        Catalog = new CatalogModel(downloads);
     }
 
     public ChooseModel Choose { get; }
 
-    /// <summary>A <see cref="ChooseModel"/>, a <see cref="WorkingModel"/> or a <see cref="ResultModel"/>.</summary>
+    public CatalogModel Catalog { get; }
+
+    /// <summary>A <see cref="ChooseModel"/>, <see cref="CatalogModel"/>, <see cref="DownloadModel"/>, <see cref="WorkingModel"/> or <see cref="ResultModel"/>.</summary>
     public Observable Page { get; private set => Set(ref field, value); }
 
     /// <summary>
@@ -85,6 +90,46 @@ internal sealed class MainModel : Observable
         }
     }
 
+    /// <summary>Shows what Apple offers. This is the first time that MacBoot uses the internet, because the user asked for it.</summary>
+    public async Task OpenCatalogAsync()
+    {
+        Page = Catalog;
+        await Catalog.LoadAsync();
+    }
+
+    public async Task DownloadAsync(MacInstaller installer)
+    {
+        if (Page == Catalog && Catalog.Folder is { } folder)
+        {
+            var download = new DownloadModel(_downloads, installer, folder);
+            Page = download;
+            await ContinueDownloadAsync(download);
+        }
+    }
+
+    /// <summary>Once the file is complete, it's chosen on the first page, as if the user had picked it.</summary>
+    public async Task ContinueDownloadAsync(DownloadModel download)
+    {
+        if (await download.RunAsync() is { } path && Page == download)
+        {
+            Page = Choose;
+            await Choose.ReadInstallerAsync(path);
+        }
+    }
+
+    /// <summary>Goes back to the list. What was downloaded stays in the folder.</summary>
+    public async Task LeaveDownloadAsync()
+    {
+        if (Page is DownloadModel download)
+        {
+            await download.PauseAsync();
+            if (Page == download)
+            {
+                await OpenCatalogAsync();
+            }
+        }
+    }
+
     public async Task StartOverAsync()
     {
         Page = Choose;
@@ -139,6 +184,11 @@ internal sealed class MainModel : Observable
         }
         else
         {
+            if (Page is DownloadModel download)
+            {
+                await download.PauseAsync();
+            }
+
             Page = ResultModel.Failed(reason, hasBegunErasing: false);
         }
     }

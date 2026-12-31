@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to create a macOS USB installer on Windows, step by step</title>
-<meta name="description" content="Step-by-step guide with pictures: download InstallAssistant.pkg from Apple, write it to a USB stick on Windows 10 or 11 with MacBoot, and start a Mac from it, with Intel or Apple silicon.">
+<meta name="description" content="Step-by-step guide with pictures: download macOS from Apple on Windows 10 or 11, write it to a USB stick with MacBoot, and start a Mac from it, with Intel or Apple silicon.">
 <link rel="canonical" href="https://hashim1999164.github.io/MacBoot/guide/">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="icon" href="../icon.png" type="image/png" sizes="256x256">
@@ -46,26 +46,7 @@
   <li><strong>A USB stick</strong> with 16 GB for macOS 11 to 13, or 32 GB for macOS 14 and newer. Everything on it will be erased. External hard drives don't work, <a href="../#questions">on purpose</a>.</li>
 </ul>
 
-<h2 id="installer">1. Get Apple's installer</h2>
-<p>First find out which version of macOS your Mac can use. Then download its installer, a file named <code>InstallAssistant.pkg</code>. It's on Apple's servers, but Apple doesn't link to it. The site Mr. Macintosh keeps lists of the direct links. Take the newest one that's marked as available.</p>
-<p>macOS 27 only runs on Macs with Apple silicon. All others in the table are for both kinds of Macs.</p>
-<div class="table">
-<table>
-  <thead><tr><th scope="col">macOS</th><th scope="col">Which Macs can use it</th><th scope="col">Links to the installer</th><th scope="col">USB stick</th></tr></thead>
-  <tbody>
-    <tr><td>Golden Gate 27</td><td><a href="https://support.apple.com/127255">Apple's list</a></td><td><a href="https://mrmacintosh.com/macos-golden-gate-full-installer-database-download-directly-from-apple/">Golden Gate</a></td><td>32 GB</td></tr>
-    <tr><td>Tahoe 26</td><td><a href="https://support.apple.com/122867">Apple's list</a></td><td><a href="https://mrmacintosh.com/macos-tahoe-full-installer-database-download-directly-from-apple/">Tahoe</a></td><td>32 GB</td></tr>
-    <tr><td>Sequoia 15</td><td><a href="https://support.apple.com/120282">Apple's list</a></td><td><a href="https://mrmacintosh.com/macos-sequoia-full-installer-database-download-directly-from-apple/">Sequoia</a></td><td>32 GB</td></tr>
-    <tr><td>Sonoma 14</td><td><a href="https://support.apple.com/105113">Apple's list</a></td><td><a href="https://mrmacintosh.com/macos-sonoma-full-installer-database-download-directly-from-apple/">Sonoma</a></td><td>32 GB</td></tr>
-    <tr><td>Ventura 13</td><td><a href="https://support.apple.com/102861">Apple's list</a></td><td><a href="https://mrmacintosh.com/macos-ventura-13-full-installer-database-download-directly-from-apple/">Ventura</a></td><td>16 GB</td></tr>
-    <tr><td>Monterey 12</td><td><a href="https://support.apple.com/103260">Apple's list</a></td><td><a href="https://mrmacintosh.com/macos-12-monterey-full-installer-database-download-directly-from-apple/">Monterey</a></td><td>16 GB</td></tr>
-    <tr><td>Big Sur 11</td><td><a href="https://support.apple.com/111980">Apple's list</a></td><td><a href="https://mrmacintosh.com/macos-big-sur-full-installer-database-download-directly-from-apple/">Big Sur</a></td><td>16 GB</td></tr>
-  </tbody>
-</table>
-</div>
-<p>That site has nothing to do with MacBoot. Whether your file is really from Apple doesn't depend on where the link was: MacBoot checks Apple's signature, and every part of the file, before it erases anything.</p>
-
-<h2 id="macboot">2. Get MacBoot</h2>
+<h2 id="macboot">1. Get MacBoot</h2>
 <ol>
   <li>Download the file <code>MacBoot-…-win-x64.zip</code> from the <a href="https://github.com/Hashim1999164/MacBoot/releases">releases</a>.</li>
   <li>Right-click it and choose "Extract All". MacBoot doesn't start from inside the ZIP file.</li>
@@ -73,11 +54,38 @@
 </ol>
 <p>Windows may say "Windows protected your PC", because MacBoot isn't signed with a certificate yet. Choose "More info", then "Run anyway". Do that only with the file from the page above. You can <a href="https://github.com/Hashim1999164/MacBoot/blob/main/docs/TROUBLESHOOTING.md#is-my-download-the-real-one">check your download</a> first.</p>
 
-<h2 id="choose">3. Choose the USB stick and the installer</h2>
+<h2 id="installer">2. Download macOS from Apple</h2>
+<p>First find out which version of macOS your Mac can use. macOS 27 only runs on Macs with Apple silicon. All others in the table are for both kinds of Macs.</p>
+<div class="table">
+<table>
+  <thead><tr><th scope="col">macOS</th><th scope="col">Which Macs can use it</th><th scope="col">USB stick</th></tr></thead>
+  <tbody>
+    <tr><td>Golden Gate 27</td><td><a href="https://support.apple.com/127255">Apple's list</a></td><td>32 GB</td></tr>
+    <tr><td>Tahoe 26</td><td><a href="https://support.apple.com/122867">Apple's list</a></td><td>32 GB</td></tr>
+    <tr><td>Sequoia 15</td><td><a href="https://support.apple.com/120282">Apple's list</a></td><td>32 GB</td></tr>
+    <tr><td>Sonoma 14</td><td><a href="https://support.apple.com/105113">Apple's list</a></td><td>32 GB</td></tr>
+    <tr><td>Ventura 13</td><td><a href="https://support.apple.com/102861">Apple's list</a></td><td>16 GB</td></tr>
+    <tr><td>Monterey 12</td><td><a href="https://support.apple.com/103260">Apple's list</a></td><td>16 GB</td></tr>
+    <tr><td>Big Sur 11</td><td><a href="https://support.apple.com/111980">Apple's list</a></td><td>16 GB</td></tr>
+  </tbody>
+</table>
+</div>
+<ol>
+  <li>Click "Download from Apple". MacBoot asks Apple's servers what they offer, and shows the newest version of each macOS. "Show older versions" shows the others.
+    <img class="window" src="../images/list.png" width="582" height="652" loading="lazy" alt="MacBoot's list of installers from Apple. Each line has the name, version, size, build and date of a macOS.">
+  </li>
+  <li>Click a version. The download starts right away, into your Downloads folder, unless you choose another one under "Save in".
+    <img class="window" src="../images/download.png" width="582" height="652" loading="lazy" alt="MacBoot while it downloads macOS, with a progress bar, the speed, and the elapsed and remaining time. The buttons are Back and Pause.">
+  </li>
+  <li>If you have to stop, click "Pause" or close MacBoot. Choose the same version later, and it goes on from there.</li>
+</ol>
+<p>When it's finished, the installer is already chosen. If you have an <code>InstallAssistant.pkg</code> from somewhere else, click "Select .pkg file" instead. MacBoot checks Apple's signature, and every part of the file, before it erases anything.</p>
+
+<h2 id="choose">3. Choose the USB stick</h2>
 <ol>
   <li>Plug in the USB stick. Copy everything from it that you still need.</li>
   <li>Choose the stick under "1. USB device". MacBoot only lists removable USB drives. If yours is missing, <a href="https://github.com/Hashim1999164/MacBoot/blob/main/docs/TROUBLESHOOTING.md#my-usb-drive-isnt-in-the-list">this explains why</a>.</li>
-  <li>Click "Select .pkg file" and choose Apple's installer. MacBoot shows its version, how large the drive has to be, and which Macs it's for.
+  <li>Look at the installer under "2. macOS installer". MacBoot shows its version, how large the drive has to be, and which Macs it's for.
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="../images/window-dark.png">
       <img class="window" src="../images/window-light.png" width="582" height="652" alt="MacBoot's window. Under 1, a USB device with 32 GB is chosen. Under 2, the installer for macOS Golden Gate 27.3.1. At the bottom is the button Create Installer.">

@@ -2,12 +2,21 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using MacBoot.Core;
 using MacBoot.Installer;
+using MacBoot.TestKit;
 
 namespace MacBoot.UI.Tests;
 
 /// <summary>Everything MacBoot can show, one after the other.</summary>
 internal static class Tour
 {
+    /// <summary>What a screen reader says about each line of the list that Apple offers here.</summary>
+    public static IReadOnlyList<string> Offers { get; } =
+    [
+        "Download macOS Golden Gate 27.3.1, 5.0 KB · Build 26C91 · 2 December 2026. Only for Macs with Apple silicon",
+        "Download macOS Monterey 12.7.6, 3.0 KB · Build 21H1320 · 1 December 2026",
+        "Go on downloading macOS Golden Gate 27.3.1, 5.0 KB · Build 26C91 · 2 December 2026. Partly downloaded: 2.0 KB",
+    ];
+
     /// <param name="look">Called at every stop, with its name and the window in front.</param>
     /// <param name="size">The size of the main window, or null for the usual one.</param>
     public static async Task RunAsync(Action<string, Window> look, (double Width, double Height)? size = null)
@@ -61,6 +70,7 @@ internal static class Tour
             look("cancelled", screen.Window);
         }
 
+        await DownloadAsync(look, size);
         using (var screen = new Screen())
         {
             if (size is { } wanted)
@@ -90,5 +100,58 @@ internal static class Tour
             await Screen.Until(() => screen.Model.Page is ResultModel);
             look("failed", screen.Window);
         }
+    }
+
+    private static async Task DownloadAsync(Action<string, Window> look, (double Width, double Height)? size)
+    {
+        using var screen = new Screen();
+        if (size is { } wanted)
+        {
+            (screen.Window.Width, screen.Window.Height) = wanted;
+        }
+
+        screen.UseFolder();
+        await screen.ShowAsync();
+        screen.Apple.Before = (_, _) => throw new HttpRequestException("offline");
+        screen.Click("Download from Apple");
+        await Screen.Until(() => screen.Model.Catalog.Problem is not null);
+        look("no connection", screen.Window);
+        var answer = new TaskCompletionSource();
+        screen.Apple.Before = async (_, _) =>
+        {
+            await answer.Task;
+            return null;
+        };
+        screen.Apple.Add("macOS Monterey", "12.7.6", "21H1320", FakeApple.Bytes(3000)).Add("macOS 27 Golden Gate", "27.3.1", "26C91", FakeApple.Bytes(5000), intel: 0);
+        screen.Click("Try Again");
+        await Screen.Until(() => screen.Model.Catalog.IsLoading);
+        look("reading the list", screen.Window);
+        answer.SetResult();
+        await Screen.Until(() => screen.Model.Catalog.HasOffers);
+        look("installers", screen.Window);
+
+        // Two of the five pieces arrive, and then nothing more.
+        screen.Apple.Before = async (request, cancel) =>
+        {
+            if (request.Headers.Range?.Ranges.Single().From >= 2000)
+            {
+                await Task.Delay(Timeout.Infinite, cancel);
+            }
+
+            return null;
+        };
+        screen.Click(Offers[0]);
+        await Screen.Until(() => screen.Model.Page is DownloadModel { Percent: "40%" });
+        look("downloading", screen.Window);
+        screen.Click("Pause");
+        await Screen.Until(() => screen.Model.Page is DownloadModel { IsRunning: false });
+        look("paused", screen.Window);
+        screen.Apple.Before = (_, _) => throw new HttpRequestException("offline");
+        screen.Click("Continue");
+        await Screen.Until(() => screen.Model.Page is DownloadModel { Problem: not null });
+        look("download failed", screen.Window);
+        screen.Click("Back");
+        await Screen.Until(() => screen.Model.Page == screen.Model.Catalog);
+        look("installers", screen.Window);
     }
 }

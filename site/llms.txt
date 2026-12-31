@@ -1,8 +1,8 @@
 # MacBoot
 
-> Free, open-source (GPL-3.0-or-later) program for Windows 10 and 11 that turns Apple's macOS installer, InstallAssistant.pkg, into a bootable USB drive for Intel Macs and Macs with Apple silicon, without another Mac.
+> Free, open-source (GPL-3.0-or-later) program for Windows 10 and 11 that downloads macOS from Apple and turns the installer, InstallAssistant.pkg, into a bootable USB drive for Intel Macs and Macs with Apple silicon, without another Mac.
 
-macOS 27 is supported on Macs with Apple silicon: a drive made on an ordinary Windows laptop started a MacBook Air with an M1 chip and installed macOS 27. macOS 27 doesn't run on Intel Macs. macOS 11 to 26 are experimental, for Intel Macs and Macs with Apple silicon: everything is built, but nobody has started a Mac from such a drive yet. macOS 10.15 and older aren't supported. MacBoot can't download the installer by itself yet.
+macOS 27 is supported on Macs with Apple silicon: a drive made on an ordinary Windows laptop started a MacBook Air with an M1 chip and installed macOS 27. macOS 27 doesn't run on Intel Macs. macOS 11 to 26 are experimental, for Intel Macs and Macs with Apple silicon: everything is built, but nobody has started a Mac from such a drive yet. macOS 10.15 and older aren't supported. MacBoot lists the versions that Apple offers, downloads them from Apple's servers with pause and resume, and uses the .pkg file directly on Windows. It writes HFS+ by itself and needs no other programs, no virtual machine and no command line.
 
 - [Overview and questions](https://hashim1999164.github.io/MacBoot/)
 - [Step-by-step guide](https://hashim1999164.github.io/MacBoot/guide/)

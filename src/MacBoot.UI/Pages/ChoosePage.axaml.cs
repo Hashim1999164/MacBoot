@@ -19,6 +19,8 @@ internal sealed partial class ChoosePage : UserControl
 
     private async void OnChooseFile(object? sender, RoutedEventArgs e) => await Window.ChooseFileAsync();
 
+    private async void OnDownload(object? sender, RoutedEventArgs e) => await Window.OpenCatalogAsync();
+
     private async void OnCreate(object? sender, RoutedEventArgs e)
     {
         var way = CreateButton.Classes.Contains(":focus-visible") ? NavigationMethod.Tab : NavigationMethod.Unspecified;

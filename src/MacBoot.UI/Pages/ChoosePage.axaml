@@ -54,14 +54,14 @@
           </StackPanel>
         </Grid>
         <TextBlock Classes="muted" Margin="0,10" HorizontalAlignment="Center" FontSize="12" Text="OR" />
-        <Button Classes="row" IsEnabled="False">
+        <Button Classes="row" Click="OnDownload">
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
             <ui:LineIcon Data="{StaticResource Icon.CloudDownload}" />
             <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="Download from Apple" />
             <ui:LineIcon Grid.Column="2" Data="{StaticResource Icon.ChevronRight}" />
           </Grid>
         </Button>
-        <TextBlock Classes="help" Margin="0,6,0,0" Text="MacBoot can't download installers yet. Choose a file that's already on this PC." />
+        <TextBlock Classes="help" Margin="0,6,0,0" Text="Shows the versions of macOS that Apple offers, with their sizes." />
       </StackPanel>
     </ScrollViewer>
     <Border Grid.Row="1" Classes="divider" />

@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../src/MacBoot.Downloader/MacBoot.Downloader.csproj" />
     <ProjectReference Include="../../src/MacBoot.Installer/MacBoot.Installer.csproj" />
     <ProjectReference Include="../../src/MacBoot.Storage/MacBoot.Storage.csproj" />
   </ItemGroup>

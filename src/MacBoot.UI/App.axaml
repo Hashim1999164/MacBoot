@@ -16,6 +16,12 @@
     <DataTemplate DataType="ui:ChooseModel">
       <pages:ChoosePage />
     </DataTemplate>
+    <DataTemplate DataType="ui:CatalogModel">
+      <pages:CatalogPage />
+    </DataTemplate>
+    <DataTemplate DataType="ui:DownloadModel">
+      <pages:DownloadPage />
+    </DataTemplate>
     <DataTemplate DataType="ui:WorkingModel">
       <pages:WorkingPage />
     </DataTemplate>

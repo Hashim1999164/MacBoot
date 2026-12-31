@@ -1,0 +1,44 @@
+name: Download with the real window
+
+# Starts MacBoot on GitHub's Windows, opens Apple's list in its window and downloads a part of an installer, with a pause
+# in between. It depends on Apple's servers, so it isn't part of the usual tests. What was downloaded is thrown away afterwards.
+on:
+  workflow_dispatch:
+    inputs:
+      complete:
+        description: Download the complete installer, about 12 GB
+        type: boolean
+        default: false
+  pull_request:
+    paths: ["src/MacBoot.Downloader/**", "tools/window-test.ps1", ".github/workflows/window.yml"]
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  AVALONIA_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  download:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet publish src/MacBoot.UI --configuration Release --runtime win-x64 --output artifacts/win-x64
+      - run: dotnet build tools/MacBoot.Lab --configuration Release
+      - name: Download an installer
+        shell: powershell
+        run: ./tools/window-test.ps1 artifacts/win-x64/MacBoot.exe artifacts/pictures -Complete:$${{ inputs.complete || false }}
+      - name: Read the installer that was downloaded
+        if: inputs.complete
+        shell: pwsh
+        run: dotnet run --configuration Release --no-build --project tools/MacBoot.Lab -- identify (Get-ChildItem "$HOME/Downloads/macOS *.pkg").FullName
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures
+          path: artifacts/pictures

@@ -51,10 +51,26 @@ Under the list, MacBoot says why it doesn't offer a drive that it found.
 | "This package doesn't install macOS." | It's a package for an app or an update. Choose Apple's `InstallAssistant.pkg` |
 | "This installer is for a version of macOS that MacBoot can't use yet." | macOS 10.15 and older come in a different form. Choose macOS 11 or newer |
 | "MacBoot doesn't recognise the contents of this macOS installer." | It may be newer than MacBoot. Look for a newer version of MacBoot |
-| "This installer is incomplete." | The download stopped early. Download the file again |
+| "This installer is incomplete." | The download stopped early. Download the file again. MacBoot's own downloads can't have this problem |
 | "This installer is damaged." | Something in the file isn't what Apple put there. Delete it and download it again |
 | "This package isn't signed by Apple." | Somebody changed it, or it doesn't come from Apple. Don't use it |
 | "The installer file can't be read." | It was moved, its drive is gone, or another program uses it. Copy it to the PC and choose it again |
+
+## Messages about downloads
+
+| Message | What it means, and what to do |
+| --- | --- |
+| "MacBoot can't reach Apple's servers." | The PC is offline, or something blocks `apple.com`. During a download, MacBoot tries again for about a minute first. Check the connection, then choose "Continue" or "Try Again" |
+| "Apple's list of installers isn't what MacBoot expected." | Often it's a network that wants you to sign in first, for example in a hotel. Open any website in a browser, then try again. If that's not it, look for a newer version of MacBoot |
+| "Apple doesn't offer this installer any more." | Apple has replaced it with a newer version. Go back to the list and choose another one |
+| "Parts of the download don't match Apple's checksums." | Each piece is checked when it arrives, and one was wrong three times. Something changes the data on its way, or the PC's memory is faulty. Try another connection |
+| "The download can't be saved in this folder." | The drive is full, the folder is protected, or another program uses the file, for example a second MacBoot. Choose another folder |
+| "The drive with this folder can't hold a file this large." | Drives formatted as FAT32 can't hold files of more than 4 GB. Choose a folder on another drive |
+| "There isn't enough space for the download." | An installer has 12 to 18 GB. Make room, or choose a folder on another drive |
+
+### Where is my download, and what is the .part file?
+
+Downloads are in your "Downloads" folder, unless you chose another one. While a file isn't complete, its name ends in `.part`. MacBoot goes on from there the next time you choose the same version, also after a restart. If you don't want it any more, delete it.
 
 ### "This macOS is newer than MacBoot"
 

@@ -2,7 +2,7 @@
 
 [![Build and test](https://github.com/Hashim1999164/MacBoot/actions/workflows/ci.yml/badge.svg)](https://github.com/Hashim1999164/MacBoot/actions/workflows/ci.yml)
 
-MacBoot is a free, open-source program for Windows 10 and 11. It turns Apple's macOS installer, the file `InstallAssistant.pkg`, into a bootable USB drive, for Intel Macs and for Macs with Apple silicon. You don't need another Mac, a virtual machine or the command line.
+MacBoot is a free, open-source program for Windows 10 and 11. It downloads macOS from Apple and turns it into a bootable USB drive, for Intel Macs and for Macs with Apple silicon. It uses Apple's `.pkg` file, `InstallAssistant.pkg`, directly on an ordinary Windows laptop. You don't need another Mac, a virtual machine or the command line.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site/images/window-dark.png">
@@ -23,9 +23,9 @@ Windows will warn you, because MacBoot isn't signed with a certificate yet. If i
 
 ## How to make a macOS USB installer on Windows
 
-1. **Get Apple's installer.** It's a file named `InstallAssistant.pkg` with 12 to 18 GB. MacBoot can't download it by itself yet. Mr. Macintosh has lists of direct links to Apple's servers, for [Golden Gate](https://mrmacintosh.com/macos-golden-gate-full-installer-database-download-directly-from-apple/), [Tahoe](https://mrmacintosh.com/macos-tahoe-full-installer-database-download-directly-from-apple/), [Sequoia](https://mrmacintosh.com/macos-sequoia-full-installer-database-download-directly-from-apple/) and others. MacBoot checks Apple's signature on the file, wherever you got it.
+1. **Get Apple's installer.** Start MacBoot, click "Download from Apple" and choose a version. It has 12 to 18 GB. You can pause and go on later, also after a restart. If you have an `InstallAssistant.pkg` already, choose that file instead. MacBoot checks Apple's signature on it, wherever you got it.
 2. **Plug in a USB drive** with at least 16 GB for macOS 11 to 13, or 32 GB for macOS 14 and newer. Everything on it will be erased.
-3. **Start MacBoot, choose the drive and the file, and click "Create Installer".** MacBoot shows you the drive once more before it erases anything. Then Windows asks for permission.
+3. **Choose the drive and click "Create Installer".** MacBoot shows you the drive once more before it erases anything. Then Windows asks for permission.
 4. **Wait until it says "Installer created",** and eject the drive. MacBoot has read everything back by then and compared it.
 5. **Start the Mac from it.** On a Mac with Apple silicon (M1 and later), turn the Mac off, plug the drive in, and hold the power button until the startup options appear. On an Intel Mac, plug the drive in, turn the Mac on and hold the Option (⌥) key. Intel Macs from 2018 to 2020 may have to [allow starting from USB](https://support.apple.com/102522) first.
 
@@ -56,7 +56,21 @@ MacBoot goes by what's in Apple's package and not by the number of the version. 
 | Find USB drives on Windows, refuse all others, write to them | tested, also with a real USB stick on an ordinary laptop |
 | The window: choose a drive and an installer, erase, follow the progress, cancel, eject | tested in Windows 11 |
 | Start a Mac from the drive and install macOS | works with macOS 27 on a MacBook Air with an M1 chip. Not tried yet with Intel Macs and with macOS 11 to 26 |
-| Download from Apple | not built yet |
+| Download from Apple: list all versions from macOS 11 to 27, use the whole speed of the connection, check every piece, pause and go on | tested with Apple's servers |
+
+## The hard parts
+
+Windows has no tool for any of this, so MacBoot does it all by itself, in C#. It doesn't start other programs, install drivers or use a hidden Linux or macOS.
+
+- **Apple's `.pkg` file, straight on Windows.** The package holds a disk image, which holds more archives and images. MacBoot reads all of them (XAR, UDIF, HFS+, cpio, pbzx) as one stream, without unpacking 18 GB to your disk first.
+- **Writing HFS+.** Windows can't write the filesystem of a Mac installer. MacBoot has its own writer. macOS and its `fsck_hfs` find nothing wrong with the result.
+- **The recovery system of an Intel Mac.** Since macOS 12, Apple only ships it as a patch. MacBoot applies Apple's patch format (BXDIFF50) to rebuild the image that the Mac starts from, and compares it with Apple's checksum.
+- **Apple's signatures and checksums.** MacBoot checks the signature on the package, the signed manifest and the chunk lists before it erases anything.
+- **A download that picks up where it stopped.** Six pieces at once, each compared with Apple's SHA-256 checksum as it arrives. After an interruption, MacBoot checks what's there and only gets the rest.
+- **Not erasing the wrong disk.** It notices when a drive is swapped for one with the same name, size and serial number, even in the last moment.
+- **A proof at the end.** It reads the whole drive back and compares every byte of every file.
+
+[Feasibility](docs/FEASIBILITY.md) describes the formats and where each fact comes from. [Filesystems](docs/FILESYSTEMS.md) says what exactly is written.
 
 ## How it keeps your disks safe
 
@@ -85,6 +99,12 @@ The idea is the same: one small window that makes a bootable USB drive. Rufus is
 **Can't I just write a disk image to the drive?**
 Only if you have an image of a finished installer drive, and Apple doesn't offer one. Its download is a package that first has to be unpacked and put together. MacBoot does that.
 
+**Can I open a `.pkg` file on Windows with it?**
+It's made for one kind: Apple's `InstallAssistant.pkg` for macOS 11 and newer. MacBoot turns that into a USB drive. It doesn't install or unpack other packages.
+
+**Where does it download macOS from?**
+From Apple's own servers, over HTTPS, and only when you click "Download from Apple". It reads the list of versions from Apple's catalog, so new ones appear by themselves. MacBoot itself contains none of Apple's files.
+
 **Why doesn't MacBoot show my external hard drive?**
 On purpose. People keep their files on those, and Windows can't tell an empty one from the one with the backups. Use a USB stick.
 
@@ -92,7 +112,7 @@ On purpose. People keep their files on those, and Windows can't tell an empty on
 No. Windows can't read drives made for a Mac. MacBoot read everything back and compared it before it said "Installer created".
 
 **What does it cost, and what does it know about me?**
-Nothing, and nothing. MacBoot has no accounts, no ads and no statistics, and it sends nothing to anybody. It even keeps Windows from sending a report to Microsoft if it should crash. It writes a log each time it's started and keeps the last ten in `%LOCALAPPDATA%\MacBoot\logs`. They stay on the PC and contain no serial numbers and no folder names.
+Nothing, and nothing. MacBoot has no accounts, no ads and no statistics, and it sends nothing about you to anybody. It goes online only when you click "Download from Apple", and then only to Apple. It even keeps Windows from sending a report to Microsoft if it should crash. It writes a log each time it's started and keeps the last ten in `%LOCALAPPDATA%\MacBoot\logs`. They stay on the PC and contain no serial numbers and no folder names.
 
 ## Help
 

@@ -6,7 +6,8 @@ namespace MacBoot.Packages.Images;
 
 /// <summary>
 /// Apple's list of checksums for a disk image, one per 10 MiB chunk. A Mac's kernel checks BaseSystem.dmg against it
-/// and refuses to start if it doesn't match, so MacBoot checks it first. Layout from bsd/kern/chunklist.h in Apple's
+/// and refuses to start if it doesn't match, so MacBoot checks it first. Apple's
+/// list of installers has the same kind of file for each package. Layout from bsd/kern/chunklist.h in Apple's
 /// published XNU source.
 /// </summary>
 public sealed class Chunklist
@@ -41,6 +42,9 @@ public sealed class Chunklist
     }
 
     public long ImageSize { get; }
+
+    /// <summary>The size and the SHA-256 checksum of each chunk, in the order in which they follow each other.</summary>
+    public IReadOnlyList<(int Size, byte[] Hash)> Chunks => _chunks;
 
     /// <summary>Takes ownership of <paramref name="image"/> and checks each chunk as it goes past.</summary>
     public Stream Check(Stream image, string name) => new ChunkStream(image, _chunks, name);

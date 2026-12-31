@@ -14,6 +14,7 @@ internal sealed partial class MainWindow : Window
 {
     /// <summary>Windows reports a new drive several times within a moment: first the disk, then each volume on it.</summary>
     private readonly DispatcherTimer _drivesSettled = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private readonly DispatcherTimer _everySecond = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly MainModel _model;
     private readonly FileInfo? _log;
     private readonly Size _smallest;
@@ -35,6 +36,8 @@ internal sealed partial class MainWindow : Window
         PageKeys.Enable(this);
         Activated += OnActivated;
         _drivesSettled.Tick += OnDrivesSettled;
+        _everySecond.Tick += (_, _) => (_model.Page as ITimed)?.Tick();
+        Closed += (_, _) => _everySecond.Stop();
         _model.PropertyChanged += (_, change) =>
         {
             if (change.PropertyName == nameof(MainModel.Page))
@@ -43,6 +46,8 @@ internal sealed partial class MainWindow : Window
             }
         };
     }
+
+    internal MainModel Model => _model;
 
     internal bool HasLog => _log is not null;
 
@@ -90,6 +95,22 @@ internal sealed partial class MainWindow : Window
         if (files is [var file] && file.TryGetLocalPath() is { } path)
         {
             await _model.Choose.ReadInstallerAsync(path);
+        }
+    }
+
+    internal async Task OpenCatalogAsync()
+    {
+        _model.Catalog.Folder ??= (await StorageProvider.TryGetWellKnownFolderAsync(WellKnownFolder.Downloads))?.TryGetLocalPath()
+            ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        await _model.OpenCatalogAsync();
+    }
+
+    internal async Task ChooseFolderAsync()
+    {
+        var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose where to save the download" });
+        if (folders is [var folder] && folder.TryGetLocalPath() is { } path)
+        {
+            _model.Catalog.Folder = path;
         }
     }
 
@@ -180,6 +201,7 @@ internal sealed partial class MainWindow : Window
     {
         // The last page has a button for the log.
         LogsButton.IsVisible = HasLog && _model.Page is not ResultModel;
+        _everySecond.IsEnabled = _model.Page is ITimed;
 
         // The job may end while the user still thinks about whether to stop it.
         _question?.Close(false);

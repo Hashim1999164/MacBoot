@@ -40,7 +40,5 @@ internal sealed record InstallerChoice(string Path, string Name, string Build, l
             _startedMacs.Contains(package.Version?.Split('.')[0]), package.Version is not null);
     }
 
-    /// <summary>Since macOS 27, the app's name holds the number too. "macOS 27 Golden Gate 27.3.1" would say it twice.</summary>
-    private static string NameOf(MacInstallerPackage package) =>
-        package.Version is { } version ? string.Join(' ', package.Name.Split(' ').Where(word => word != version.Split('.')[0]).Append(version)) : package.Name;
+    private static string NameOf(MacInstallerPackage package) => package.Version is { } version ? MacName.With(package.Name, version) : package.Name;
 }

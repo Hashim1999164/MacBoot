@@ -9,6 +9,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using MacBoot.Core;
+using MacBoot.Downloader;
 using MacBoot.Installer;
 using MacBoot.Packages;
 using MacBoot.Storage;
@@ -48,7 +49,9 @@ internal sealed class Screen : IDisposable
     public Screen(bool hasLog = true, bool usesRealWorker = false)
     {
         Connected = new ConnectedDrives(Windows);
-        Model = new MainModel(Connected, Open, usesRealWorker ? RunRealWorkerAsync : Worker.RunAsync);
+        Server = new AppleServer(Apple, [TimeSpan.Zero]);
+        Model = new MainModel(Connected, Open, usesRealWorker ? RunRealWorkerAsync : Worker.RunAsync,
+            new Downloads(cancel => AppleCatalog.ReadAsync(Server, cancel), InstallerDownload.Existing, DownloadAsync));
         Window = new MainWindow(Model, hasLog ? new FileInfo("MacBoot.txt") : null);
         AddFile(Installer, Package.Value);
         AddFile(AppleSiliconInstaller, AppleSiliconPackage.Value);
@@ -60,6 +63,9 @@ internal sealed class Screen : IDisposable
     public ConnectedDrives Connected { get; }
 
     public FakeWorker Worker { get; } = new();
+
+    /// <summary>Apple's servers. They have nothing until a test adds something.</summary>
+    public FakeApple Apple { get; } = new();
 
     public MainModel Model { get; }
 
@@ -79,6 +85,8 @@ internal sealed class Screen : IDisposable
 
     /// <summary>What a screen reader says about the control that has the focus.</summary>
     public string? Focused => Front.FocusManager?.GetFocusedElement() is Control control ? NameOf(control) : null;
+
+    private AppleServer Server { get; }
 
     private Dictionary<string, byte[]> Files { get; } = [];
 
@@ -174,10 +182,12 @@ internal sealed class Screen : IDisposable
         return stick;
     }
 
-    /// <summary>Clicks in the middle of a control. It's found by what a screen reader calls it.</summary>
+    /// <summary>Clicks in the middle of a control. It's found by what a screen reader calls it, and scrolled to if necessary.</summary>
     public void Click(string name)
     {
         var control = Everything(Front).OfType<Control>().First(control => control.Focusable && NameOf(control) == name);
+        control.BringIntoView();
+        Dispatcher.UIThread.RunJobs();
         ClickAt(control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), Front)!.Value);
     }
 
@@ -210,10 +220,22 @@ internal sealed class Screen : IDisposable
         }
 
         Window.Close();
+        Server.Dispose();
         if (Folder is not null)
         {
             Directory.Delete(Folder, recursive: true);
         }
+    }
+
+    /// <summary>A real folder for downloads.</summary>
+    public string UseFolder() => Model.Catalog.Folder = Folder ??= Directory.CreateTempSubdirectory("MacBoot").FullName;
+
+    /// <summary>The real download, from servers that are made up. What arrives can then be chosen like any other file.</summary>
+    private async Task<string> DownloadAsync(MacInstaller installer, string folder, IProgress<DownloadProgress> progress, CancellationToken cancel)
+    {
+        var path = await new InstallerDownload(Server).RunAsync(installer, folder, progress, cancel);
+        AddFile(path, await File.ReadAllBytesAsync(path, cancel));
+        return path;
     }
 
     private MacInstallerPackage Open(string path) =>

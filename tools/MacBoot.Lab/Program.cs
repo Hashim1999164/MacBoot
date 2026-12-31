@@ -4,6 +4,7 @@ using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using MacBoot.Core;
 using MacBoot.Core.Drives;
+using MacBoot.Downloader;
 using MacBoot.Filesystems;
 using MacBoot.Filesystems.HfsPlus;
 using MacBoot.Installer;
@@ -23,6 +24,8 @@ try
         ["verify", var package, var image] => VerifyImage(package, image),
         ["partial", var package, var image, ..] => WritePartialImage(package, image, args.ElementAtOrDefault(3)),
         ["unpack", var payload] => Unpack(payload),
+        ["catalog"] => await ListInstallersAsync(),
+        ["download", var build, var folder, ..] => await DownloadAsync(build, folder, args.ElementAtOrDefault(3)),
         ["drives", ..] when OperatingSystem.IsWindowsVersionAtLeast(10) => ListDrives(args.ElementAtOrDefault(1)),
         _ => Usage(),
     };
@@ -42,6 +45,8 @@ static int Usage()
         verify <InstallAssistant.pkg> <image file>                    check an existing image against its package
         partial <pkg or https URL> <new image file> [cache folder]    write only the app and the small files, to check the format with Apple's tools
         unpack <Payload file>                                         decompress a payload and print its SHA-256
+        catalog                                                       list the installers that Apple offers
+        download <build> <folder> [seconds]                           download one, or stop after a while; the next time, it goes on from there
         drives [InstallAssistant.pkg]                                 on Windows, say which drives could be erased and why others couldn't
         """);
     return 2;
@@ -161,6 +166,38 @@ static int Identify(string location, string? cache)
     Console.WriteLine($"  app: {files} files, {folders} folders, {links} links, {bytes:N0} bytes; macOS archive: {package.Assets?.Names.Count() ?? 0:N0} entries; {watch.ElapsedMilliseconds} ms"
         + (source is HttpSource web ? $"; downloaded {ByteSize.Format(web.Fetched)}" : string.Empty));
     return 0;
+}
+
+static async Task<int> ListInstallersAsync()
+{
+    var watch = Stopwatch.StartNew();
+    using var server = new AppleServer();
+    foreach (var installer in await AppleCatalog.ReadAsync(server, CancellationToken.None))
+    {
+        Console.WriteLine($"{installer.Name} ({installer.Build}), {installer.Published:yyyy-MM-dd}, {ByteSize.Format(installer.Size)}{(installer.IsForIntel ? ", also Intel" : string.Empty)}{(installer.IsForFewMacs ? ", only a few models" : string.Empty)}");
+    }
+
+    Console.WriteLine($"{watch.ElapsedMilliseconds} ms");
+    return 0;
+}
+
+static async Task<int> DownloadAsync(string build, string folder, string? seconds)
+{
+    var watch = Stopwatch.StartNew();
+    Log.Written += line => Console.WriteLine($"  {line}");
+    using var server = new AppleServer();
+    using var stop = seconds is null ? new CancellationTokenSource() : new CancellationTokenSource(TimeSpan.FromSeconds(double.Parse(seconds, CultureInfo.InvariantCulture)));
+    var installer = (await AppleCatalog.ReadAsync(server, CancellationToken.None)).Single(installer => installer.Build == build);
+    try
+    {
+        Console.WriteLine($"{await new InstallerDownload(server).RunAsync(installer, folder, new ConsoleProgress(watch), stop.Token)}\n{watch.ElapsedMilliseconds} ms");
+        return 0;
+    }
+    catch (OperationCanceledException)
+    {
+        Console.WriteLine($"stopped after {watch.ElapsedMilliseconds} ms with {ByteSize.Format(InstallerDownload.Existing(installer, folder))} in the folder");
+        return 3;
+    }
 }
 
 static int Unpack(string path)

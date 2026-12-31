@@ -10,7 +10,7 @@ internal sealed record Step(string Text, bool IsRunning, bool IsDone)
 }
 
 /// <summary>The page for the time in which the worker creates the installer. Every number on it comes from the worker.</summary>
-internal sealed class WorkingModel : Observable, IProgress<BuildProgress>, IDisposable
+internal sealed class WorkingModel(TimeProvider? clock = null) : Observable, IProgress<BuildProgress>, ITimed, IDisposable
 {
     private static readonly (BuildStage Stage, string Running, string Done)[] Stages =
     [
@@ -22,6 +22,7 @@ internal sealed class WorkingModel : Observable, IProgress<BuildProgress>, IDisp
 
     private readonly SynchronizationContext? _window = SynchronizationContext.Current;
     private readonly CancellationTokenSource _cancel = new();
+    private readonly Times _times = new(clock ?? TimeProvider.System);
     private volatile bool _hasBegunErasing;
     private BuildStage? _stage;
 
@@ -41,6 +42,9 @@ internal sealed class WorkingModel : Observable, IProgress<BuildProgress>, IDisp
 
     /// <summary>For example "8.4 GB of 13.1 GB". Empty when nobody knows.</summary>
     public string Amount { get; private set => Set(ref field, value); } = string.Empty;
+
+    /// <summary>For example "4:12 elapsed · about 3 minutes left in this step". Empty while Windows asks for permission.</summary>
+    public string Time { get; private set => Set(ref field, value); } = string.Empty;
 
     public bool IsCancelling { get; private set => Set(ref field, value); }
 
@@ -64,9 +68,13 @@ internal sealed class WorkingModel : Observable, IProgress<BuildProgress>, IDisp
         }
     }
 
+    public void Tick() => Time = _times.Describe(IsCancelling ? string.Empty : " in this step");
+
     public async Task CancelAsync()
     {
         (IsCancelling, IsIndeterminate, Percent, Amount, Detail) = (true, true, string.Empty, string.Empty, "Cancelling");
+        _times.Restart();
+        Tick();
         await _cancel.CancelAsync();
     }
 
@@ -84,9 +92,12 @@ internal sealed class WorkingModel : Observable, IProgress<BuildProgress>, IDisp
             Log.Write($"Step: {value.Stage}");
             _stage = value.Stage;
             Steps = StepsAt(value.Stage);
+            _times.Start();
+            Tick();
         }
 
         Detail = Stages.Single(step => step.Stage == value.Stage).Running;
+        _times.Add(value.Done, value.Total);
         IsIndeterminate = value.Total <= 0;
         Fraction = IsIndeterminate ? 0 : (double)value.Done / value.Total;
 

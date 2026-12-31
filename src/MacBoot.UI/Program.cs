@@ -3,6 +3,7 @@ using System.Runtime.Versioning;
 using Avalonia;
 using Avalonia.Threading;
 using MacBoot.Core;
+using MacBoot.Downloader;
 using MacBoot.Installer;
 using MacBoot.Packages;
 using MacBoot.Storage;
@@ -33,7 +34,9 @@ internal static class Program
         AppDomain.CurrentDomain.UnhandledException += (_, e) => ErrorNotes.Log((Exception)e.ExceptionObject);
 
         var connected = new ConnectedDrives();
-        var model = new MainModel(connected, MacInstallerPackage.Open, WorkerClient.RunAsync);
+        using var server = new AppleServer();
+        var model = new MainModel(connected, MacInstallerPackage.Open, WorkerClient.RunAsync,
+            new Downloads(cancel => AppleCatalog.ReadAsync(server, cancel), InstallerDownload.Existing, DownloadAsync));
         IDisposable? watch = null;
         Exception? shown = null;
         try
@@ -64,6 +67,12 @@ internal static class Program
         finally
         {
             watch?.Dispose();
+        }
+
+        async Task<string> DownloadAsync(MacInstaller installer, string folder, IProgress<DownloadProgress> progress, CancellationToken cancel)
+        {
+            using var awake = SleepGuard.Begin();
+            return await new InstallerDownload(server).RunAsync(installer, folder, progress, cancel);
         }
 
         async void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

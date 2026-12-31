@@ -116,6 +116,13 @@ Three things would stop MacBoot. If Apple signs with another root certificate, o
 
 What Apple's catalog offered on 29 December 2026: 10.13.5 to 10.15.7 as loose files; 11.7.10 and 11.7.11, 12.7.4 and 12.7.6, 13.7.8, 14.8.9 and 14.8.10, 15.7.9 to 15.8.5, 26.6.2 to 26.7.5 and 27.0 to 27.3.1 as single packages. The catalog and all packages are available over HTTPS.
 
+How MacBoot reads it, found by looking at Apple's files on 31 December 2026:
+
+- The catalog of macOS 27 has 658 products. 31 of them have an `InstallAssistant.pkg`, from 11.7.10 to 27.3.1. The older ones are about eleven loose files each, which MacBoot can't use yet.
+- Name, version and build are in the product's English `.dist` file. It also lists the Macs: `supportedBoardIDs` for Intel, `supportedDeviceIDs` for Apple silicon.
+- Each package has an `IntegrityDataURL`. The file there is a chunk list in the same format as the ones inside the package: a header of 36 bytes that starts with `CNKL`, then one entry of 36 bytes for each piece, with its size and its SHA-256. All 1718 pieces of the 27.3.1 package match.
+- One connection to Apple's servers was as fast as sixteen on the line used for the test, 8 to 11 MB per second. MacBoot uses six, so that one slow connection doesn't hold up the others.
+
 ## Filesystem requirements
 
 The drive needs a GUID partition table, a small FAT32 partition as Apple's Disk Utility makes on every drive, and an HFS+ volume. APFS isn't needed. Windows can't write HFS+, and no maintained open-source library for .NET was found that can, so MacBoot has its own writer. It creates a complete new volume from start to end, which is much simpler and safer than changing an existing one. A journal isn't needed to start from a volume. [FILESYSTEMS.md](FILESYSTEMS.md) has the details and their sources.
@@ -141,7 +148,7 @@ One tested combination for each kind of Mac before anything else:
 And in this order:
 
 1. Choose an existing `.pkg` file, choose a USB drive, confirm, wait, eject.
-2. Then the download from Apple, because the first step already works without it.
+2. Then the download from Apple, because the first step already works without it. That's done since version 0.3.0.
 3. Then the other versions, one at a time, each called Supported only after it has started a real Mac.
 
 ## Existing projects worth studying

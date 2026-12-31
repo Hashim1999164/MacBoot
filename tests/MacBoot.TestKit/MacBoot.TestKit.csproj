@@ -4,6 +4,7 @@
     <ProjectReference Include="../../src/MacBoot.Storage/MacBoot.Storage.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="MacBoot.Downloader.Tests" />
     <InternalsVisibleTo Include="MacBoot.Packages.Tests" />
     <InternalsVisibleTo Include="MacBoot.Storage.Tests" />
     <InternalsVisibleTo Include="MacBoot.Installer.Tests" />

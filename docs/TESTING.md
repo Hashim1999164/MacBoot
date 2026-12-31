@@ -103,6 +103,8 @@ Never put a package or an image into the repository.
 | 31 December 2026 | the same with Monterey 12.7.4, to see that nothing has changed for Intel Macs | finished in 40 s, with the same result |
 | 31 December 2026 | all of Golden Gate 27.3.1 onto three virtual sticks, with the window, by Windows 11 | [see below](#with-the-window) |
 | 31 December 2026 | macOS 27 onto a real USB stick, with MacBoot 0.2.0 on an old Windows laptop, then a MacBook Air (M1) started from it | the installer opened and installed macOS 27 onto a new partition, which works. Reported by the project's owner |
+| 31 December 2026 | `catalog` with Apple's servers, on an M1 Pro | 31 installers, from 11.7.10 to 27.3.1, in 4.8 s |
+| 31 December 2026 | `download` of 27.3.1 from Apple's servers, starting from a copy with 25 damaged pieces and the end cut off, stopped after 25 s and continued | kept the 1689 good pieces of 1718, got the others, and the result is the same as the original |
 | | an Intel Mac, macOS 11 to 26 on any Mac, Windows 10 for certain | **not done yet** |
 
 ## On Windows
@@ -153,6 +155,14 @@ export DOTNET_TieredCompilation=0 DOTNET_gcConcurrent=0 DOTNET_GCgen0size=0x2000
 | Starting the second process, the pipe with its rights, request and answer | Refusing a program without administrator rights: under Wine, every program has them |
 
 What Wine can't show, a virtual Windows PC can.
+
+## The download, with the real window
+
+`tools/window-test.ps1` starts MacBoot on Windows and operates its window the way a screen reader does. It opens Apple's list, downloads a part of an installer, pauses, goes on and goes back. With `-Complete`, it downloads the whole installer. It never chooses a drive. GitHub runs it for changes to the downloader.
+
+```powershell
+powershell -File tools/window-test.ps1 artifacts/win-x64/MacBoot.exe artifacts/pictures
+```
 
 ## In a virtual Windows PC
 

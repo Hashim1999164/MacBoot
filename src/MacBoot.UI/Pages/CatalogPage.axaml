@@ -1,0 +1,55 @@
+<UserControl x:Class="MacBoot.UI.Pages.CatalogPage" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="using:MacBoot.UI"
+             x:DataType="ui:CatalogModel">
+  <Grid RowDefinitions="*,Auto,Auto">
+    <ScrollViewer>
+      <StackPanel Margin="24,20,24,18">
+        <TextBlock Classes="page heading" Text="Download macOS from Apple" AutomationProperties.HeadingLevel="2" />
+        <TextBlock Classes="help" Margin="0,4,0,0" Text="Choose a version that your Mac can use. The download starts right away." />
+        <StackPanel Margin="0,16,0,0" Spacing="8" IsVisible="{Binding IsLoading}">
+          <TextBlock Classes="help" Text="Reading Apple's list" AutomationProperties.LiveSetting="Polite" />
+          <ProgressBar IsIndeterminate="{Binding IsLoading}" AutomationProperties.Name="Reading Apple's list" />
+        </StackPanel>
+        <StackPanel Margin="0,16,0,0" Spacing="12" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+            <ui:LineIcon Classes="small error" VerticalAlignment="Top" Margin="0,1" Data="{StaticResource Icon.CircleX}" />
+            <StackPanel Grid.Column="1" Spacing="2">
+              <TextBlock Classes="error" FontSize="13" TextWrapping="Wrap" Text="{Binding Problem?.What}" AutomationProperties.LiveSetting="Assertive" />
+              <TextBlock Classes="help" Text="{Binding Problem?.Why}" />
+              <TextBlock Classes="help" Text="{Binding Problem?.Fix}" />
+            </StackPanel>
+          </Grid>
+          <Button Content="Try Again" Click="OnTryAgain" />
+        </StackPanel>
+        <StackPanel Margin="0,14,0,0" Spacing="8" IsVisible="{Binding HasOffers}">
+          <ItemsControl ClipToBounds="False" ItemsSource="{Binding Offers}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="ui:InstallerOffer">
+                <Button Classes="row" Margin="0,0,0,8" Click="OnDownload" AutomationProperties.Name="{Binding Spoken}">
+                  <Grid Margin="0,8" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="help" Text="{Binding Details}" />
+                      <TextBlock Classes="help" Text="{Binding Note}" IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+                    <ui:LineIcon Grid.Column="1" VerticalAlignment="Center" Data="{StaticResource Icon.Download}" />
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Content="{Binding Switch}" Click="OnToggleAll" />
+          <TextBlock Classes="help" Text="macOS 10.15 and older aren't here, because MacBoot can't use their installers yet." />
+          <TextBlock Classes="heading" Margin="0,12,0,0" Text="Save in" AutomationProperties.HeadingLevel="2" />
+          <Button Classes="row" Click="OnChooseFolder" AutomationProperties.Name="{Binding Folder, StringFormat='Save in {0}'}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <TextBlock VerticalAlignment="Center" TextTrimming="PathSegmentEllipsis" Text="{Binding Folder}" />
+              <ui:LineIcon Grid.Column="1" Data="{StaticResource Icon.FolderOpen}" />
+            </Grid>
+          </Button>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+    <Border Grid.Row="1" Classes="divider" />
+    <Button Grid.Row="2" Margin="24,16" Content="Back" Click="OnBack" />
+  </Grid>
+</UserControl>

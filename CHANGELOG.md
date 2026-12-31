@@ -2,6 +2,13 @@
 
 ## 0.3.0
 
+**MacBoot downloads macOS by itself.** Click "Download from Apple", choose a version, and MacBoot gets it from Apple's servers.
+
+- The list has every version from macOS 11 to 27 that Apple offers as one package. It comes from Apple each time, so new versions appear by themselves.
+- The download uses the whole speed of the connection. You can pause it, and it goes on after a lost connection or a restart.
+- Every piece is compared with Apple's checksum when it arrives.
+- The window shows the elapsed and the remaining time, for the download and for making the drive.
+
 **macOS 27 is supported on Macs with Apple silicon.** A drive that MacBoot 0.2.0 made on an ordinary Windows laptop, with a real USB stick, started a MacBook Air with an M1 chip and installed macOS 27 on it.
 
 - MacBoot no longer calls macOS 27 experimental.

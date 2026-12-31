@@ -98,6 +98,36 @@ public static class Problems
         "Windows or another program may have closed it. The USB drive isn't finished.",
         "Try again with the same drive.");
 
+    public static Problem AppleUnreachable { get; } = new("apple-unreachable",
+        "MacBoot can't reach Apple's servers.",
+        "The PC may be offline, or a firewall may be in the way.",
+        "Check the internet connection, then try again. A download goes on from where it stopped.");
+
+    public static Problem AppleAnswerUnknown { get; } = new("apple-answer-unknown",
+        "Apple's list of installers isn't what MacBoot expected.",
+        "Apple may have changed it, or something between this PC and Apple may have changed the answer.",
+        "Try again later, or check for a newer version of MacBoot.");
+
+    public static Problem DownloadGone { get; } = new("download-gone",
+        "Apple doesn't offer this installer any more.",
+        "Apple removes older versions when newer ones come out.",
+        "Go back and open the list again, then choose another version.");
+
+    public static Problem DownloadChanged { get; } = new("download-changed",
+        "Parts of the download don't match Apple's checksums.",
+        "Something between this PC and Apple may be changing what's downloaded, or the PC's memory may be faulty.",
+        "Try again, or use another internet connection.");
+
+    public static Problem DownloadNotSaved { get; } = new("download-not-saved",
+        "The download can't be saved in this folder.",
+        "The drive may be full, the folder may be protected, or another program may be using the file.",
+        "Choose another folder, or make room on the drive, then try again.");
+
+    public static Problem FolderCannotHoldFile { get; } = new("folder-cannot-hold-file",
+        "The drive with this folder can't hold a file this large.",
+        "It's formatted as FAT32, and files on such a drive can't be larger than 4 GB.",
+        "Choose a folder on another drive.");
+
     public static Problem Unexpected { get; } = new("unexpected",
         "Something went wrong inside MacBoot.",
         "This is a mistake in MacBoot, not something you did.",
@@ -107,6 +137,11 @@ public static class Problems
         "This installer is incomplete.",
         $"{ByteSize.Format(missingBytes)} is missing from the end of the file, so the download probably stopped early.",
         "Download the installer again.");
+
+    public static Problem FolderTooSmall(long needed, long available) => new("folder-too-small",
+        "There isn't enough space for the download.",
+        $"It needs {ByteSize.Format(needed)} more, and the drive with this folder has {ByteSize.Format(available)} left.",
+        "Make room, or choose a folder on another drive.");
 
     public static Problem DriveTooSmall(long needed, long available) => new("drive-too-small",
         "The USB drive is too small.",
