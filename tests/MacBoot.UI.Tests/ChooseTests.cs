@@ -143,8 +143,14 @@ public class ChooseTests
         using var screen = new Screen();
         await screen.ShowAsync();
         using var goOn = new ManualResetEventSlim();
-        screen.Windows.BeforeVolumeOf = _ => goOn.Wait(TimeSpan.FromSeconds(10));
+        var isReading = false;
+        screen.Windows.BeforeVolumeOf = _ =>
+        {
+            Volatile.Write(ref isReading, true);
+            goOn.Wait(TimeSpan.FromSeconds(10));
+        };
         var first = screen.Choose.RefreshAsync();
+        await Screen.Until(() => Volatile.Read(ref isReading));
         screen.Windows.PlugIn();
         var second = screen.Choose.RefreshAsync();
         goOn.Set();
