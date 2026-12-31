@@ -13,13 +13,13 @@ Windows says that about every program that isn't signed with a certificate and t
 This shows the checksum of the file. Compare it with the one in `SHA256SUMS.txt` on the page of the release:
 
 ```powershell
-Get-FileHash .\MacBoot-0.1.0-win-x64.zip
+Get-FileHash .\MacBoot-0.3.0-win-x64.zip
 ```
 
 A checksum on the same page only shows that nothing went wrong on the way. GitHub also signs a statement about which source code the file was built from. With [GitHub's command line tool](https://cli.github.com), you can check that:
 
 ```powershell
-gh attestation verify MacBoot-0.1.0-win-x64.zip --repo Hashim1999164/MacBoot
+gh attestation verify MacBoot-0.3.0-win-x64.zip --repo Hashim1999164/MacBoot
 ```
 
 ### "MacBoot can't open its window, because one of its files is missing."
