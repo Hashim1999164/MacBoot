@@ -56,7 +56,8 @@ public sealed class DownloadTests : IDisposable
         await RunAsync();
         Assert.Equal(_package, File.ReadAllBytes(Whole));
         Assert.Equal(Enumerable.Range(0, 21).Select(i => i * 1000L).Except(there), _apple.Pieces.Order());
-        Assert.Equal((DownloadStage.Downloading, there.Count * 1000L), _reports.All.Where(report => report.Stage == DownloadStage.Downloading).Select(report => (report.Stage, report.Done)).Last(report => report.Done == there.Count * 1000L));
+        var kept = KeptBytes(there);
+        Assert.Contains(_reports.All, report => report.Stage == DownloadStage.Downloading && report.Done == kept);
     }
 
     [Fact]
@@ -87,7 +88,7 @@ public sealed class DownloadTests : IDisposable
         Assert.Contains(5_000, there);
 
         // And what was reported at the end is what's in the file.
-        Assert.Equal(there.Count * 1000L, _reports.All[^1].Done);
+        Assert.Equal(KeptBytes(there), _reports.All[^1].Done);
     }
 
     [Fact]
@@ -254,6 +255,9 @@ public sealed class DownloadTests : IDisposable
         let end = Math.Min((i + 1) * 1000, _package.Length)
         where part.Length >= end && part.AsSpan(i * 1000, end - (i * 1000)).SequenceEqual(_package.AsSpan(i * 1000, end - (i * 1000)))
         select i * 1000L;
+
+    /// <summary>How many bytes those pieces add up to. The last piece is shorter than the others.</summary>
+    private long KeptBytes(HashSet<long> there) => there.Sum(start => Math.Min(1000L, _package.Length - start));
 
     private static HttpResponseMessage HalfAPiece(HttpRequestMessage request)
     {

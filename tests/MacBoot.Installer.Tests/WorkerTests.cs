@@ -284,7 +284,14 @@ public sealed class WorkerTests : IDisposable
         var serving = Task.Run(() => Worker.Serve(_worker, (_, _, _, _) => started = true));
         _window.Write([(byte)request.Length, 0, 0, 0, .. Encoding.UTF8.GetBytes(request)]);
         using var reader = new StreamReader(_window);
-        Assert.Contains("\"Code\":\"unexpected\"", await reader.ReadLineAsync(), StringComparison.Ordinal);
+        string? line;
+        do
+        {
+            line = await reader.ReadLineAsync();
+        }
+        while (line is not null && line.Contains("\"Log\":", StringComparison.Ordinal));
+        Assert.NotNull(line);
+        Assert.Contains("\"Code\":\"unexpected\"", line, StringComparison.Ordinal);
         Assert.False(await serving);
         Assert.False(started);
     }
